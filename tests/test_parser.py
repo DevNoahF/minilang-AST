@@ -1,11 +1,11 @@
 import pytest
 
-from minilang import Lexer, Parser, Token
-from minilang.ast_nodes import (
+from compilador import Lexer, Parser, Token
+from compilador.ast_nodes import (
     Atribuicao, Binaria, Declaracao, Inteiro, Programa, Saida, Variavel,
     formatar_ast,
 )
-from minilang.diagnosticos import ExceptionSyntax
+from compilador.diagnosticos import ExceptionSyntax
 from main import main, run
 
 

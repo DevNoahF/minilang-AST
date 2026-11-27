@@ -1,9 +1,9 @@
 import sys
 from pathlib import Path
 
-from minilang import Lexer, Parser
-from minilang.ast_nodes import formatar_ast
-from minilang.diagnosticos import ExceptionSyntax
+from compilador import Lexer, Parser
+from compilador.ast_nodes import formatar_ast
+from compilador.diagnosticos import ExceptionSyntax
 
 
 def run(source):

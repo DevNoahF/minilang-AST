@@ -2,7 +2,7 @@ import unittest
 from collections import deque
 from unittest.mock import Mock, call
 
-from minilang.parser.parser_atribuicao import atribuicao
+from compilador.parser.parser_atribuicao import atribuicao
 
 
 class TestAtribuicao(unittest.TestCase):

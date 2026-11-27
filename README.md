@@ -13,10 +13,11 @@ O lexer foi reaproveitado do trabalho anterior do grupo.
 
 ## Organização
 
-- `minilang/`: lexer, parser, AST e diagnósticos.
+- `compilador/`: lexer, parser, AST e diagnósticos do compilador.
+- `vm/`: pacote reservado para a máquina virtual, ainda não implementada.
 - `tests/`: testes automatizados.
 - `examples/`: exemplos de programa válido e erro sintático.
-- `main.py`: entrada para executar o analisador.
+- `main.py`: entrada para executar o analisador integrado.
 
 ## Executar
 
