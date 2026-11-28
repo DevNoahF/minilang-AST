@@ -1,10 +1,12 @@
 from .erros import ErroExecucao
+from .bytecode import validar_bytecode
 from .memoria import MemoriaTipada
 from .pilha import PilhaOperandos
 from .operacoes import aplicar_operacao
 
 
 def executar_bytecode(bytecode):
+    bytecode = validar_bytecode(bytecode)
     instrucoes = bytecode["instructions"]
 
     pc = 0

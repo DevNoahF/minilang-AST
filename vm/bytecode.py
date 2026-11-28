@@ -28,6 +28,8 @@ def validar_bytecode(dados):
     if type(dados) is not dict:
         raise ErroBytecode("a raiz do bytecode deve ser um objeto")
 
+    dados = _normalizar_formato(dados)
+
     campos = {"version", "instructions", "memory_types", "source_map"}
     faltando = campos - dados.keys()
     if faltando:
@@ -55,6 +57,44 @@ def validar_bytecode(dados):
     if instrucoes[-1].get("op") != "HALT":
         raise ErroBytecode("a última instrução deve ser HALT")
     return dados
+
+
+def _normalizar_formato(dados):
+    aliases = {
+        "version": "versao",
+        "instructions": "instrucoes",
+    }
+    normalizado = dict(dados)
+
+    for campo_vm, campo_compilador in aliases.items():
+        if campo_vm not in normalizado and campo_compilador in normalizado:
+            normalizado[campo_vm] = normalizado.pop(campo_compilador)
+
+    if "version" in normalizado and normalizado["version"] == "1.0":
+        normalizado["version"] = 1
+
+    source_map = normalizado.get("source_map")
+    if type(source_map) is list:
+        instrucoes = normalizado.get("instructions")
+        if type(instrucoes) is list and len(source_map) != len(instrucoes):
+            raise ErroBytecode(
+                "source_map em lista deve ter uma entrada por instrução"
+            )
+        convertido = {}
+        for indice, origem in enumerate(source_map):
+            if origem is None:
+                continue
+            if type(origem) is not dict:
+                raise ErroBytecode(
+                    f"source_map inválido no índice {indice}"
+                )
+            convertido[str(indice)] = {
+                "line": origem.get("line", origem.get("linha")),
+                "column": origem.get("column", origem.get("coluna")),
+            }
+        normalizado["source_map"] = convertido
+
+    return normalizado
 
 
 def _validar_instrucao(instrucao, indice):
