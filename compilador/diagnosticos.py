@@ -26,6 +26,10 @@ class ExceptionRepresentacaoIntermediaria(Exception):
     pass
 
 
+class ExceptionBytecode(Exception):
+    pass
+
+
 def erro_representacao_intermediaria(mensagem: str) -> NoReturn:
     raise ExceptionRepresentacaoIntermediaria(mensagem)
 
