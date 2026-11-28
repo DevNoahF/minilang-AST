@@ -47,3 +47,20 @@ def test_executa_operacao_booleana():
     }
 
     assert executar_bytecode(bytecode) == ["true"]
+
+
+def test_store_e_load():
+    bytecode = {
+        "version": 1,
+        "instructions": [
+            {"op": "PUSH_INT", "arg": 42},
+            {"op": "STORE", "arg": 0},
+            {"op": "LOAD", "arg": 0},
+            {"op": "PRINT"},
+            {"op": "HALT"},
+        ],
+        "memory_types": ["int"],
+        "source_map": {},
+    }
+
+    assert executar_bytecode(bytecode) == ["42"]

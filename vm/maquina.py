@@ -1,4 +1,5 @@
 from .erros import ErroExecucao
+from .memoria import MemoriaTipada
 from .pilha import PilhaOperandos
 from .operacoes import aplicar_operacao
 
@@ -8,6 +9,7 @@ def executar_bytecode(bytecode):
 
     pc = 0
     pilha = PilhaOperandos()
+    memoria = MemoriaTipada(bytecode["memory_types"])
     saida = []
 
     while True:
@@ -19,6 +21,7 @@ def executar_bytecode(bytecode):
         argumento = instrucao.get("arg")
 
         origem = bytecode["source_map"].get(str(pc), {})
+        
         if not isinstance(origem, dict):
             origem = {}
         linha = origem.get("line")
@@ -27,6 +30,7 @@ def executar_bytecode(bytecode):
         if opcode == "PUSH_INT":
             pilha.push(argumento)
             pc += 1
+
         elif opcode == "PRINT":
             valor = pilha.pop(linha, coluna)
             if type(valor) is bool:
@@ -36,11 +40,14 @@ def executar_bytecode(bytecode):
             else:
                 raise ErroExecucao("PRINT exige int ou bool", linha, coluna)
             pc += 1
+
         elif opcode == "HALT":
             return saida
+
         elif opcode == "PUSH_BOOL":
             pilha.push(argumento)
             pc += 1
+
         elif opcode in {
             "ADD", "SUB", "MUL", "DIV",
             "LT", "LE", "GT", "GE", "EQ", "NE",
@@ -50,5 +57,19 @@ def executar_bytecode(bytecode):
             resultado = aplicar_operacao(opcode, esquerda, direita, linha, coluna)
             pilha.push(resultado)
             pc += 1
+
+        elif opcode == "LOAD":
+            valor = memoria.load(argumento, linha, coluna)
+            pilha.push(valor)
+            pc += 1
+
+        elif opcode == "STORE":
+            valor = pilha.pop(linha, coluna)
+            memoria.store(argumento, valor, linha, coluna)
+            pc += 1
         else:
-            raise ErroExecucao(f"instrução ainda não implementada: {opcode}",linha,coluna,)
+            raise ErroExecucao(
+                f"instrução ainda não implementada: {opcode}",
+                linha,
+                coluna,
+            )
