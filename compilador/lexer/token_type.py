@@ -4,6 +4,11 @@ class TokenType:
     KW_IF = "KW_IF"
     KW_ELSE = "KW_ELSE"
     KW_WHILE = "KW_WHILE"
+    KW_BOOL = "KW_BOOL"
+
+    BOOL_LITERAL = "BOOL_LITERAL"
+    AND = "AND"
+    OR = "OR"
 
     IDENT = "IDENT"
     INT_LITERAL = "INT_LITERAL"
@@ -13,6 +18,7 @@ class TokenType:
     MINUS = "MINUS"
     STAR = "STAR"
     SLASH = "SLASH"
+
 
     EQUAL_EQUAL = "EQUAL_EQUAL"
     BANG_EQUAL = "BANG_EQUAL"
