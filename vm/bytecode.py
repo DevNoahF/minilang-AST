@@ -90,7 +90,7 @@ def _normalizar_formato(dados):
                 raise ErroBytecode(f"source_map inválido no índice {indice}")
                 
             convertido[str(indice)] = {"line": origem.get("line", origem.get("linha")),"column": origem.get("column", origem.get("coluna")),}
-            
+
         normalizado["source_map"] = convertido
 
     return normalizado
@@ -106,16 +106,15 @@ def _validar_instrucao(instrucao, indice):
 
     tipo_argumento = ARGUMENTO_POR_OPCODE[opcode]
     tem_argumento = "arg" in instrucao
-    if (tipo_argumento is None and tem_argumento) or (
-        tipo_argumento is not None and not tem_argumento
-    ):
+    
+    if (tipo_argumento is None and tem_argumento) or (tipo_argumento is not None and not tem_argumento):
         raise ErroBytecode(f"argumento inválido para {opcode} no índice {indice}")
 
     if tipo_argumento == "int" and type(instrucao["arg"]) is not int:
         raise ErroBytecode(f"{opcode} exige argumento inteiro")
+
     if tipo_argumento == "bool" and type(instrucao["arg"]) is not bool:
         raise ErroBytecode(f"{opcode} exige argumento booleano")
-    if tipo_argumento in ("endereco", "salto") and type(
-        instrucao["arg"]
-    ) is not int:
+
+    if tipo_argumento in ("endereco", "salto") and type(instrucao["arg"]) is not int:
         raise ErroBytecode(f"{opcode} exige argumento inteiro")

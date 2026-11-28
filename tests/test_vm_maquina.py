@@ -1,4 +1,6 @@
 from vm.maquina import executar_bytecode
+import pytest
+from vm.erros import ErroExecucao
 
 
 def test_executa_push_print_halt():
@@ -81,3 +83,91 @@ def test_jmp_pula_instrucoes():
     }
 
     assert executar_bytecode(bytecode) == ["7"]
+
+def test_jmp_false_com_true_continua():
+    bytecode = {
+        "version": 1,
+        "instructions": [
+            {"op": "PUSH_BOOL", "arg": True},
+            {"op": "JMP_FALSE", "arg": 4},
+            {"op": "PUSH_INT", "arg": 1},
+            {"op": "PRINT"},
+            {"op": "HALT"},
+        ],
+        "memory_types": [],
+        "source_map": {},
+    }
+    assert executar_bytecode(bytecode) == ["1"]
+
+
+def test_jmp_false_com_false_salva():
+    bytecode = {
+        "version": 1,
+        "instructions": [
+            {"op": "PUSH_BOOL", "arg": False},
+            {"op": "JMP_FALSE", "arg": 3},
+            {"op": "PUSH_INT", "arg": 1},
+            {"op": "HALT"},
+        ],
+        "memory_types": [],
+        "source_map": {},
+    }
+    assert executar_bytecode(bytecode) == []
+
+
+def test_laco_com_varias_iteracoes():
+    bytecode = {
+        "version": 1,
+        "instructions": [
+            {"op": "PUSH_INT", "arg": 0},  
+            {"op": "STORE", "arg": 0},
+            {"op": "LOAD", "arg": 0},    
+            {"op": "PUSH_INT", "arg": 3},
+            {"op": "LT"},
+            {"op": "JMP_FALSE", "arg": 13},
+            {"op": "LOAD", "arg": 0},     
+            {"op": "PRINT"},
+            {"op": "LOAD", "arg": 0},     
+            {"op": "PUSH_INT", "arg": 1},
+            {"op": "ADD"},
+            {"op": "STORE", "arg": 0},
+            {"op": "JMP", "arg": 2},
+            {"op": "HALT"},
+        ],
+        "memory_types": ["int"],
+        "source_map": {},
+    }
+    assert executar_bytecode(bytecode) == ["0", "1", "2"]
+
+def test_divisao_por_zero_preserva_posicao_da_instrucao():
+    bytecode = {
+        "version": 1,
+        "instructions": [
+            {"op": "PUSH_INT", "arg": 5},
+            {"op": "PUSH_INT", "arg": 0},
+            {"op": "DIV"},
+            {"op": "HALT"},
+        ],
+        "memory_types": [],
+        "source_map": {"2": {"line": 4, "column": 6}},
+    }
+
+    with pytest.raises(ErroExecucao) as erro:
+        executar_bytecode(bytecode)
+    assert (erro.value.linha, erro.value.coluna) == (4, 6)
+
+def test_execucoes_consecutivas_comecam_com_memoria_nova():
+    bytecode = {
+        "version": 1,
+        "instructions": [
+            {"op": "PUSH_INT", "arg": 8},
+            {"op": "STORE", "arg": 0},
+            {"op": "LOAD", "arg": 0},
+            {"op": "PRINT"},
+            {"op": "HALT"},
+        ],
+        "memory_types": ["int"],
+        "source_map": {},
+    }
+    assert executar_bytecode(bytecode) == ["8"]
+    assert executar_bytecode(bytecode) == ["8"]
