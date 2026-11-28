@@ -76,22 +76,21 @@ def _normalizar_formato(dados):
     source_map = normalizado.get("source_map")
     if type(source_map) is list:
         instrucoes = normalizado.get("instructions")
+
         if type(instrucoes) is list and len(source_map) != len(instrucoes):
-            raise ErroBytecode(
-                "source_map em lista deve ter uma entrada por instrução"
-            )
+            raise ErroBytecode("source_map em lista deve ter uma entrada por instrução")
+
         convertido = {}
+
         for indice, origem in enumerate(source_map):
             if origem is None:
                 continue
+
             if type(origem) is not dict:
-                raise ErroBytecode(
-                    f"source_map inválido no índice {indice}"
-                )
-            convertido[str(indice)] = {
-                "line": origem.get("line", origem.get("linha")),
-                "column": origem.get("column", origem.get("coluna")),
-            }
+                raise ErroBytecode(f"source_map inválido no índice {indice}")
+                
+            convertido[str(indice)] = {"line": origem.get("line", origem.get("linha")),"column": origem.get("column", origem.get("coluna")),}
+            
         normalizado["source_map"] = convertido
 
     return normalizado
