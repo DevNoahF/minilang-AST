@@ -83,7 +83,6 @@ class Lexer:
             self.add_token(TokenType.LBRACE)
         elif c == "}":
             self.add_token(TokenType.RBRACE)
-        elif c == ""
         elif is_whitespace(c):
             while is_whitespace(self.peek()):
                 self.advance()
