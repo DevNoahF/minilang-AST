@@ -1,4 +1,11 @@
-from ..ast_nodes import Atribuicao, Binaria, Declaracao, Inteiro, Saida, Variavel
+from ..ast_nodes import (
+    Atribuicao,
+    Binaria,
+    Declaracao,
+    Inteiro,
+    Saida,
+    VariavelAST,
+)
 from ..diagnosticos import ExceptionSyntax
 from .parser_atribuicao import atribuicao
 from .parser_expressoes import expressao
@@ -48,7 +55,7 @@ class Parser:
             return Inteiro(int(token.lexeme))
         if token.type == "IDENT":
             self.advance()
-            return Variavel(token.lexeme)
+            return VariavelAST(token.lexeme)
         if self.match("LPAREN"):
             no = self.expressao()
             self.expect("RPAREN")

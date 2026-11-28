@@ -1,42 +1,13 @@
 from dataclasses import dataclass
-
-@dataclass
-class Programa:
-    itens: list
-
-
-@dataclass
-class Declaracao:
-    nome: str
-
-
-@dataclass
-class Atribuicao:
-    nome: str
-    expressao: object
-
-
-@dataclass
-class Saida:
-    expressao: object
-
-
-@dataclass
-class Binaria:
-    operador: str
-    esquerda: object
-    direita: object
-
-
-@dataclass
-class Variavel:
-    nome: str
-
-
-@dataclass
-class Inteiro:
-    valor: int
-
+from compilador.models.models_ast import (
+    Atribuicao,
+    Binaria,
+    Declaracao,
+    Inteiro,
+    Programa,
+    Saida,
+    VariavelAST,
+)
 
 def formatar_ast(no, nivel=0, lado=None):
     filhos = []
@@ -54,8 +25,8 @@ def formatar_ast(no, nivel=0, lado=None):
     elif isinstance(no, Binaria):
         rotulo = f"Binaria({no.operador})"
         filhos = [no.esquerda, no.direita]
-    elif isinstance(no, Variavel):
-        rotulo = f"Variavel({no.nome})"
+    elif isinstance(no, VariavelAST):
+        rotulo = f"VariavelAST({no.nome})"
     elif isinstance(no, Inteiro):
         rotulo = f"Inteiro({no.valor})"
     else:
