@@ -40,4 +40,9 @@ KEYWORDS = {
     "if": TokenType.KW_IF,
     "else": TokenType.KW_ELSE,
     "while": TokenType.KW_WHILE,
+    "bool": TokenType.KW_BOOL,
+    "true": TokenType.BOOL_LITERAL,
+    "false": TokenType.BOOL_LITERAL,
+    "AND": TokenType.AND,
+    "OR": TokenType.OR
 }
