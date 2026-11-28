@@ -1,0 +1,41 @@
+from .erros import ErroExecucao
+from .pilha import PilhaOperandos
+
+
+def executar_bytecode(bytecode):
+    instrucoes = bytecode["instructions"]
+
+    pc = 0
+    pilha = PilhaOperandos()
+    saida = []
+
+    while True:
+        if pc < 0 or pc >= len(instrucoes):
+            raise ErroExecucao("contador de instruções fora do bytecode")
+
+        instrucao = instrucoes[pc]
+        opcode = instrucao["op"]
+        argumento = instrucao.get("arg")
+
+        origem = bytecode["source_map"].get(str(pc), {})
+        if not isinstance(origem, dict):
+            origem = {}
+        linha = origem.get("line")
+        coluna = origem.get("column")
+
+        if opcode == "PUSH_INT":
+            pilha.push(argumento)
+            pc += 1
+        elif opcode == "PRINT":
+            valor = pilha.pop(linha, coluna)
+            if type(valor) is bool:
+                saida.append("true" if valor else "false")
+            elif type(valor) is int:
+                saida.append(str(valor))
+            else:
+                raise ErroExecucao("PRINT exige int ou bool", linha, coluna)
+            pc += 1
+        elif opcode == "HALT":
+            return saida
+        else:
+            raise ErroExecucao(f"instrução ainda não implementada: {opcode}", linha, coluna)
