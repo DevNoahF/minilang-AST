@@ -1,5 +1,6 @@
 from .erros import ErroExecucao
 from .pilha import PilhaOperandos
+from .operacoes import aplicar_operacao
 
 
 def executar_bytecode(bytecode):
@@ -37,5 +38,17 @@ def executar_bytecode(bytecode):
             pc += 1
         elif opcode == "HALT":
             return saida
+        elif opcode == "PUSH_BOOL":
+            pilha.push(argumento)
+            pc += 1
+        elif opcode in {
+            "ADD", "SUB", "MUL", "DIV",
+            "LT", "LE", "GT", "GE", "EQ", "NE",
+            "AND", "OR",
+        }:
+            esquerda, direita = pilha.pop_dois(linha, coluna)
+            resultado = aplicar_operacao(opcode, esquerda, direita, linha, coluna)
+            pilha.push(resultado)
+            pc += 1
         else:
-            raise ErroExecucao(f"instrução ainda não implementada: {opcode}", linha, coluna)
+            raise ErroExecucao(f"instrução ainda não implementada: {opcode}",linha,coluna,)
