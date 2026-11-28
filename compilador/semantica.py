@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 from .ast_nodes import (
     Atribuicao, Binaria, Bloco, Booleano, Condicional, Declaracao,
-    Enquanto, Inteiro, Para, Programa, Saida, Variavel,
+    Enquanto, Inteiro, Para, Programa, Saida, VariavelAST,
 )
 
 
@@ -143,7 +143,7 @@ class AnalisadorSemantico:
             no.tipo = "int"
         elif isinstance(no, Booleano):
             no.tipo = "bool"
-        elif isinstance(no, Variavel):
+        elif isinstance(no, VariavelAST):
             no.simbolo = self.resolver(no.nome, no.token)
             no.tipo = no.simbolo.tipo if no.simbolo is not None else ERRO
         elif isinstance(no, Binaria):

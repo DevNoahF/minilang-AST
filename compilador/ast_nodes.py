@@ -1,90 +1,17 @@
-from dataclasses import dataclass, field
-
-@dataclass
-class Programa:
-    itens: list
-
-
-@dataclass
-class Declaracao:
-    nome: str
-    inicializador: object = None
-    tipo: str = "int"
-    token: object = field(default=None, compare=False)
-    simbolo: object = field(default=None, compare=False)
-
-
-@dataclass
-class Atribuicao:
-    nome: str
-    expressao: object
-    token: object = field(default=None, compare=False)
-    simbolo: object = field(default=None, compare=False)
-
-
-@dataclass
-class Saida:
-    expressao: object
-
-
-@dataclass
-class Bloco:
-    itens: list
-
-
-@dataclass
-class Condicional:
-    condicao: object
-    entao: Bloco
-    senao: Bloco = None
-    token: object = field(default=None, compare=False)
-
-
-@dataclass
-class Enquanto:
-    condicao: object
-    corpo: Bloco
-    token: object = field(default=None, compare=False)
-
-
-@dataclass
-class Para:
-    inicializacao: object
-    condicao: object
-    atualizacao: object
-    corpo: Bloco
-    token: object = field(default=None, compare=False)
-
-
-@dataclass
-class Binaria:
-    operador: str
-    esquerda: object
-    direita: object
-    token: object = field(default=None, compare=False)
-    tipo: str = field(default=None, compare=False)
-
-
-@dataclass
-class Variavel:
-    nome: str
-    token: object = field(default=None, compare=False)
-    simbolo: object = field(default=None, compare=False)
-    tipo: str = field(default=None, compare=False)
-
-
-@dataclass
-class Inteiro:
-    valor: int
-    token: object = field(default=None, compare=False)
-    tipo: str = field(default=None, compare=False)
-
-
-@dataclass
-class Booleano:
-    valor: bool
-    token: object = field(default=None, compare=False)
-    tipo: str = field(default=None, compare=False)
+from .models.models_ast import (
+    Atribuicao,
+    Binaria,
+    Bloco,
+    Booleano,
+    Condicional,
+    Declaracao,
+    Enquanto,
+    Inteiro,
+    Para,
+    Programa,
+    Saida,
+    VariavelAST,
+)
 
 
 def formatar_ast(no, nivel=0, lado=None, anotada=False):
@@ -95,13 +22,15 @@ def formatar_ast(no, nivel=0, lado=None, anotada=False):
     elif isinstance(no, Declaracao):
         rotulo = f"Declaracao({no.nome})"
         if anotada:
-            rotulo += f": {no.tipo} -> {no.simbolo.id if no.simbolo else 'ERRO'}"
+            simbolo = no.simbolo.id if no.simbolo is not None else "ERRO"
+            rotulo += f": {no.tipo} -> {simbolo}"
         if no.inicializador is not None:
             filhos = [(None, no.inicializador)]
     elif isinstance(no, Atribuicao):
         rotulo = f"Atribuicao({no.nome})"
         if anotada:
-            rotulo += f" -> {no.simbolo.id if no.simbolo else 'ERRO'}"
+            simbolo = no.simbolo.id if no.simbolo is not None else "ERRO"
+            rotulo += f" -> {simbolo}"
         filhos = [(None, no.expressao)]
     elif isinstance(no, Saida):
         rotulo = "Saida"
@@ -125,16 +54,17 @@ def formatar_ast(no, nivel=0, lado=None, anotada=False):
             ("Atualizacao", no.atualizacao),
             ("Corpo", no.corpo),
         ]
-        filhos = [(lado, filho) for lado, filho in filhos if filho is not None]
+        filhos = [(lado_filho, filho) for lado_filho, filho in filhos if filho is not None]
     elif isinstance(no, Binaria):
         rotulo = f"Binaria({no.operador})"
         if anotada:
             rotulo += f": {no.tipo}"
         filhos = [("E", no.esquerda), ("D", no.direita)]
-    elif isinstance(no, Variavel):
-        rotulo = f"Variavel({no.nome})"
+    elif isinstance(no, VariavelAST):
+        rotulo = f"VariavelAST({no.nome})"
         if anotada:
-            rotulo += f" -> {no.simbolo.id if no.simbolo else 'ERRO'}: {no.tipo}"
+            simbolo = no.simbolo.id if no.simbolo is not None else "ERRO"
+            rotulo += f" -> {simbolo}: {no.tipo}"
     elif isinstance(no, Inteiro):
         rotulo = f"Inteiro({no.valor})"
         if anotada:

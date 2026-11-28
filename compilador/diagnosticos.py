@@ -1,3 +1,6 @@
+from typing import NoReturn
+
+
 class ExceptionSyntax(SyntaxError):
     def __init__(self, token, expected, line=None, column=None):
         self.token = token
@@ -11,3 +14,19 @@ class ExceptionSyntax(SyntaxError):
             f"esperado: {', '.join(self.expected)}"
         )
         super().__init__(message)
+
+
+class ExceptionSemantica(Exception):
+    def __init__(self, message):
+        self.message = message
+        super().__init__(f"Erro semantico: {message}")
+
+
+class ExceptionRepresentacaoIntermediaria(Exception):
+    pass
+
+
+def erro_representacao_intermediaria(mensagem: str) -> NoReturn:
+    raise ExceptionRepresentacaoIntermediaria(mensagem)
+
+

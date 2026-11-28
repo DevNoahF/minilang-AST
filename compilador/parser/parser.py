@@ -1,4 +1,12 @@
-from ..ast_nodes import Atribuicao, Binaria, Booleano, Declaracao, Inteiro, Saida, Variavel
+from ..ast_nodes import (
+    Atribuicao,
+    Binaria,
+    Booleano,
+    Declaracao,
+    Inteiro,
+    Saida,
+    VariavelAST,
+)
 from ..diagnosticos import ExceptionSyntax
 from .parser_atribuicao import atribuicao
 from .parser_controle import bloco, condicional, enquanto, para
@@ -57,7 +65,7 @@ class Parser:
             return Booleano(token.type == "KW_TRUE", token)
         if token.type == "IDENT":
             self.advance()
-            return Variavel(token.lexeme, token)
+            return VariavelAST(token.lexeme, token)
         if self.match("LPAREN"):
             no = self.expressao()
             self.expect("RPAREN")

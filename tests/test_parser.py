@@ -1,11 +1,11 @@
 import pytest
 
-from minilang import Lexer, Parser, Token
-from minilang.ast_nodes import (
-    Atribuicao, Binaria, Declaracao, Inteiro, Programa, Saida, Variavel,
+from compilador import Lexer, Parser, Token
+from compilador.ast_nodes import (
+    Atribuicao, Binaria, Declaracao, Inteiro, Programa, Saida, VariavelAST,
     formatar_ast,
 )
-from minilang.diagnosticos import ExceptionSyntax
+from compilador.diagnosticos import ExceptionSyntax
 from main import main, run
 
 
@@ -95,7 +95,7 @@ def test_lista_precisa_terminar_em_eof(entrada):
          ("MINUS", "-"), ("INT_LITERAL", "2")],
         Binaria("-", Binaria("-", Inteiro(10), Inteiro(3)), Inteiro(2)),
     ),
-    ([("IDENT", "y")], Variavel("y")),
+    ([("IDENT", "y")], VariavelAST("y")),
     (
         [("INT_LITERAL", "20"), ("SLASH", "/"), ("INT_LITERAL", "2"),
          ("SLASH", "/"), ("INT_LITERAL", "5")],
@@ -128,7 +128,7 @@ def test_sequencia_de_declaracao_atribuicao_e_saida():
         ("RPAREN", ")"), ("SEMICOLON", ";"),
     ))
     assert parser.programa() == Programa([
-        Declaracao("x"), Atribuicao("x", Inteiro(2)), Saida(Variavel("x")),
+        Declaracao("x"), Atribuicao("x", Inteiro(2)), Saida(VariavelAST("x")),
     ])
     assert parser.at_end()
 
@@ -204,8 +204,8 @@ def test_rejeita_sintaxe_invalida_e_nao_ignora_sobra(entrada):
     ),
     (
         "print(y);",
-        Programa([Saida(Variavel("y"))]),
-        "Programa\n  Saida\n    Variavel(y)",
+        Programa([Saida(VariavelAST("y"))]),
+        "Programa\n  Saida\n    VariavelAST(y)",
     ),
     ("", Programa([]), "Programa"),
 ], ids=[
@@ -254,7 +254,7 @@ def test_programa_completo_com_lexer_real():
     assert Parser(entrada).programa() == Programa([
         Declaracao("x"),
         Atribuicao("x", Binaria("+", Inteiro(2), Binaria("*", Inteiro(3), Inteiro(4)))),
-        Saida(Variavel("x")),
+        Saida(VariavelAST("x")),
     ])
 
 

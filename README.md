@@ -12,10 +12,11 @@ anterior do grupo.
 
 ## Organização
 
-- `minilang/`: lexer, parser, AST, análise semântica e diagnósticos.
+- `compilador/`: lexer, parser, AST, análise semântica, diagnósticos e RI.
+- `vm/`: pacote reservado para a máquina virtual, ainda não implementada.
 - `tests/`: testes automatizados.
 - `examples/`: exemplos, incluindo `aula10.min` (slide 41).
-- `main.py`: entrada para executar o analisador.
+- `main.py`: entrada para executar o analisador integrado.
 
 ## Executar
 
@@ -37,7 +38,7 @@ Escopo 1 (bloco, pai: 0)
 ```
 
 Cada `s` identifica uma declaração. Por exemplo, na AST anotada,
-`Variavel(total) -> s0: int` quer dizer que aquele uso de `total` aponta para
+`VariavelAST(total) -> s0: int` quer dizer que aquele uso de `total` aponta para
 a declaração da linha 1. `Binaria(>): bool` indica o tipo da comparação.
 Nos filhos de uma operação binária, `E` é o operando à esquerda e `D` à direita.
 

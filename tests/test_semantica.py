@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from minilang import Lexer, Parser
-from minilang.ast_nodes import formatar_ast
-from minilang.semantica import AnalisadorSemantico, formatar_tabelas
+from compilador import Lexer, Parser
+from compilador.ast_nodes import formatar_ast
+from compilador.semantica import AnalisadorSemantico, formatar_tabelas
 
 
 def analisar(source):
@@ -33,7 +33,7 @@ def test_exemplo_do_slide_41():
     assert ast.itens[2].itens[3].simbolo is analise.escopos[1].simbolos["acima"]
     texto = formatar_ast(ast, anotada=True)
     assert "Atribuicao(acima) -> s2" in texto
-    assert "Variavel(total) -> s0: int" in texto
+    assert "VariavelAST(total) -> s0: int" in texto
     assert "Binaria(>): bool" in texto
     assert "Escopo 1" in formatar_tabelas(analise.escopos)
 

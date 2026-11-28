@@ -1,10 +1,10 @@
 import sys
 from pathlib import Path
 
-from minilang import Lexer, Parser
-from minilang.ast_nodes import formatar_ast
-from minilang.diagnosticos import ExceptionSyntax
-from minilang.semantica import AnalisadorSemantico, formatar_tabelas
+from compilador import Lexer, Parser
+from compilador.ast_nodes import formatar_ast
+from compilador.diagnosticos import ExceptionSyntax
+from compilador.semantica import AnalisadorSemantico, formatar_tabelas
 
 
 def run(source):

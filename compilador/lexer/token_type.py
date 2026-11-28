@@ -20,6 +20,7 @@ class TokenType:
     STAR = "STAR"
     SLASH = "SLASH"
 
+
     EQUAL_EQUAL = "EQUAL_EQUAL"
     BANG_EQUAL = "BANG_EQUAL"
     LESS = "LESS"
