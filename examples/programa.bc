@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "instructions": [
+    {"op": "PUSH_INT", "arg": 2},
+    {"op": "PUSH_INT", "arg": 3},
+    {"op": "ADD"},
+    {"op": "PRINT"},
+    {"op": "HALT"}
+  ],
+  "memory_types": [],
+  "source_map": {
+    "0": {"line": 1, "column": 7},
+    "2": {"line": 1, "column": 9},
+    "3": {"line": 1, "column": 1}
+  }
+}
