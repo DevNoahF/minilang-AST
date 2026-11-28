@@ -22,3 +22,11 @@ class ExceptionSemantica(Exception):
         super().__init__(f"Erro semantico: {message}")
 
 
+class ExceptionRepresentacaoIntermediaria(Exception):
+    pass
+
+
+def erro_representacao_intermediaria(mensagem: str) -> NoReturn:
+    raise ExceptionRepresentacaoIntermediaria(mensagem)
+
+
