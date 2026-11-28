@@ -13,3 +13,7 @@ class ErroExecucao(Exception):
             )
 
         return f"Erro de execução: {self.mensagem}"
+
+
+class ErroBytecode(Exception):
+    """Bytecode ausente, malformado ou incompatível com a versão suportada."""
