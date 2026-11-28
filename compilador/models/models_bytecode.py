@@ -4,7 +4,7 @@ from typing import Optional
 
 @dataclass(frozen=True)
 class Constante:
-    valor: object  # int ou bool
+    valor: object
 
 
 @dataclass(frozen=True)
