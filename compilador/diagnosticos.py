@@ -17,20 +17,24 @@ class ExceptionSyntax(SyntaxError):
 
 
 class ExceptionSemantica(Exception):
-    def __init__(self, message):
+    def __init__(self, message, line=None, column=None):
         self.message = message
-        super().__init__(f"Erro semantico: {message}")
+        self.line = line
+        self.column = column
+        if line is None or column is None:
+            message = f"Erro semantico: {message}"
+        else:
+            message = f"Erro semantico na linha {line}, coluna {column}: {message}"
+        super().__init__(message)
 
 
 class ExceptionRepresentacaoIntermediaria(Exception):
-    pass
+    def __init__(self, message):
+        self.message = message
+        super().__init__(f"Erro RI: {message}")
 
 
 class ExceptionBytecode(Exception):
     pass
-
-
-def erro_representacao_intermediaria(mensagem: str) -> NoReturn:
-    raise ExceptionRepresentacaoIntermediaria(mensagem)
 
 

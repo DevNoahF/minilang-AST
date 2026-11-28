@@ -6,36 +6,13 @@ from .ast_nodes import (
     Atribuicao, Binaria, Bloco, Booleano, Condicional, Declaracao,
     Enquanto, Inteiro, Para, Programa, Saida, VariavelAST,
 )
+from models.models_semantica import Diagnostico, Escopo, Simbolo
 
 
 ERRO = "ERRO"
 
-
-@dataclass
-class Simbolo:
-    id: str
-    nome: str
-    tipo: str
-    escopo: int
-    token: object
-
-
-@dataclass
-class Escopo:
-    id: int
-    pai: object = None
-    simbolos: dict = field(default_factory=dict)
-
-
-@dataclass
-class Diagnostico:
-    codigo: str
-    mensagem: str
-    linha: int
-    coluna: int
-
-    def __str__(self):
-        return f"{self.codigo} na linha {self.linha}, coluna {self.coluna}: {self.mensagem}"
+def __str__(self):
+    return f"{self.codigo} na linha {self.linha}, coluna {self.coluna}: {self.mensagem}"
 
 
 class AnalisadorSemantico:

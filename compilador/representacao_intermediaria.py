@@ -52,16 +52,22 @@ def gerar_representacao_intermediaria(programa: Programa):
         
         if isinstance(no, VariavelAST):
             if no.nome not in simbolos:
+                token = no.token
                 raise ExceptionSemantica(
-                    f"Variável não declarada: {no.nome}"
+                    f"Variável não declarada: {no.nome}",
+                    token.line if token is not None else None,
+                    token.column if token is not None else None,
                 )
 
             return Operando(simbolos[no.nome])
 
         if isinstance(no, Binaria):
             if no.operador not in {"+", "-", "*", "/"}:
+                token = no.token
                 erro_representacao_intermediaria(
-                    f"Operador não suportado: {no.operador}"
+                    f"Operador não suportado: {no.operador}",
+                    token.line if token is not None else None,
+                    token.column if token is not None else None,
                 )
 
             esquerda = gerar_expressao(no.esquerda)
@@ -81,16 +87,22 @@ def gerar_representacao_intermediaria(programa: Programa):
 
             return Operando(temporaria)
 
+        token = getattr(no, "token", None)
         erro_representacao_intermediaria(
-            f"Expressão desconhecida: {type(no).__name__}"
+            f"Expressão desconhecida: {type(no).__name__}",
+            token.line if token is not None else None,
+            token.column if token is not None else None,
         )
 
     for item in programa.itens:
 
         if isinstance(item, Declaracao):
             if item.nome in simbolos:
+                token = item.token
                 raise ExceptionSemantica(
-                    f"Variável já declarada: {item.nome}"
+                    f"Variável já declarada: {item.nome}",
+                    token.line if token is not None else None,
+                    token.column if token is not None else None,
                 )
 
             destino = f"s{len(simbolos)}"
@@ -102,8 +114,11 @@ def gerar_representacao_intermediaria(programa: Programa):
 
         elif isinstance(item, Atribuicao):
             if item.nome not in simbolos:
+                token = item.token
                 raise ExceptionSemantica(
-                    f"Variável não declarada: {item.nome}"
+                    f"Variável não declarada: {item.nome}",
+                    token.line if token is not None else None,
+                    token.column if token is not None else None,
                 )
 
             destino = simbolos[item.nome]
@@ -121,8 +136,11 @@ def gerar_representacao_intermediaria(programa: Programa):
             )
 
         else:
+            token = getattr(item, "token", None)
             erro_representacao_intermediaria(
-                f"Instrução desconhecida: {type(item).__name__}"
+                f"Instrução desconhecida: {type(item).__name__}",
+                token.line if token is not None else None,
+                token.column if token is not None else None,
             )
 
     return instrucoes

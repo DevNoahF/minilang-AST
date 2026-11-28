@@ -51,9 +51,18 @@ def executar_bytecode(bytecode):
             pc += 1
 
         elif opcode in {
-            "ADD", "SUB", "MUL", "DIV",
-            "LT", "LE", "GT", "GE", "EQ", "NE",
-            "AND", "OR",
+            "ADD",
+            "SUB", 
+            "MUL",
+            "DIV",
+            "LT", 
+            "LE",
+            "GT", 
+            "GE", 
+            "EQ", 
+            "NE",
+            "AND", 
+            "OR",
         }:
             esquerda, direita = pilha.pop_dois(linha, coluna)
             resultado = aplicar_operacao(opcode, esquerda, direita, linha, coluna)
