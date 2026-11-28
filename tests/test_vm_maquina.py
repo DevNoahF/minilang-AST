@@ -154,6 +154,7 @@ def test_divisao_por_zero_preserva_posicao_da_instrucao():
 
     with pytest.raises(ErroExecucao) as erro:
         executar_bytecode(bytecode)
+        
     assert (erro.value.linha, erro.value.coluna) == (4, 6)
 
 def test_execucoes_consecutivas_comecam_com_memoria_nova():
@@ -171,3 +172,52 @@ def test_execucoes_consecutivas_comecam_com_memoria_nova():
     }
     assert executar_bytecode(bytecode) == ["8"]
     assert executar_bytecode(bytecode) == ["8"]
+
+
+@pytest.mark.parametrize(
+    "instrucoes, memory_types, indice_erro, mensagem",
+    [
+        (
+            [{"op": "LOAD", "arg": 1}, {"op": "HALT"}],
+            ["int"],
+            0,
+            "endereço de memória inválido",
+        ),
+        (
+            [{"op": "LOAD", "arg": 0}, {"op": "HALT"}],
+            ["int"],
+            0,
+            "antes da escrita",
+        ),
+        (
+            [
+                {"op": "PUSH_BOOL", "arg": True},
+                {"op": "STORE", "arg": 0},
+                {"op": "HALT"},
+            ],
+            ["int"],
+            1,
+            "tipo incompatível",
+        ),
+        (
+            [{"op": "PRINT"}, {"op": "HALT"}],
+            [],
+            0,
+            "pilha insuficiente",
+        ),
+    ],
+)
+def test_erros_de_execucao_preservam_posicao(instrucoes, memory_types, indice_erro, mensagem):
+    bytecode = {
+        "version": 1,
+        "instructions": instrucoes,
+        "memory_types": memory_types,
+        "source_map": {
+            str(indice_erro): {"line": 4, "column": 6},
+        },
+    }
+
+    with pytest.raises(ErroExecucao, match=mensagem) as erro:
+        executar_bytecode(bytecode)
+
+    assert (erro.value.linha, erro.value.coluna) == (4, 6)
