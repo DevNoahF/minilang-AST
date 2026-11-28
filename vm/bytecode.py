@@ -24,7 +24,7 @@ ARGUMENTO_POR_OPCODE = {
 }
 
 
-def validar_bytecode(dados):
+def validar_bytecode(dados, permitir_opcode_desconhecido=False):
     if type(dados) is not dict:
         raise ErroBytecode("a raiz do bytecode deve ser um objeto")
 
@@ -51,8 +51,7 @@ def validar_bytecode(dados):
     if type(dados["source_map"]) is not dict:
         raise ErroBytecode("source_map deve ser um objeto")
 
-    for indice, instrucao in enumerate(instrucoes):
-        _validar_instrucao(instrucao, indice)
+    for indice, instrucao in enumerate(instrucoes):_validar_instrucao(instrucao,indice,permitir_opcode_desconhecido,)
 
     if instrucoes[-1].get("op") != "HALT":
         raise ErroBytecode("a última instrução deve ser HALT")
@@ -96,17 +95,23 @@ def _normalizar_formato(dados):
     return normalizado
 
 
-def _validar_instrucao(instrucao, indice):
+def _validar_instrucao(instrucao, indice, permitir_opcode_desconhecido=False):
     if type(instrucao) is not dict:
         raise ErroBytecode(f"instrução {indice} deve ser um objeto")
 
     opcode = instrucao.get("op")
-    if type(opcode) is not str or opcode not in ARGUMENTO_POR_OPCODE:
+    if type(opcode) is not str:
+        raise ErroBytecode(f"instrução inválida no índice {indice}: {opcode}")
+
+    if opcode not in ARGUMENTO_POR_OPCODE:
+        if permitir_opcode_desconhecido:
+            return
+            
         raise ErroBytecode(f"instrução inválida no índice {indice}: {opcode}")
 
     tipo_argumento = ARGUMENTO_POR_OPCODE[opcode]
     tem_argumento = "arg" in instrucao
-    
+
     if (tipo_argumento is None and tem_argumento) or (tipo_argumento is not None and not tem_argumento):
         raise ErroBytecode(f"argumento inválido para {opcode} no índice {indice}")
 

@@ -154,7 +154,7 @@ def test_divisao_por_zero_preserva_posicao_da_instrucao():
 
     with pytest.raises(ErroExecucao) as erro:
         executar_bytecode(bytecode)
-        
+
     assert (erro.value.linha, erro.value.coluna) == (4, 6)
 
 def test_execucoes_consecutivas_comecam_com_memoria_nova():
@@ -221,3 +221,19 @@ def test_erros_de_execucao_preservam_posicao(instrucoes, memory_types, indice_er
         executar_bytecode(bytecode)
 
     assert (erro.value.linha, erro.value.coluna) == (4, 6)
+
+def test_opcode_invalido_preserva_posicao():
+    bytecode = {
+        "version": 1,
+        "instructions": [
+            {"op": "NOPE"},
+            {"op": "HALT"},
+        ],
+        "memory_types": [],
+        "source_map": {"0": {"line": 2, "column": 4}},
+    }
+
+    with pytest.raises(ErroExecucao, match="instrução inválida") as erro:
+        executar_bytecode(bytecode)
+
+    assert (erro.value.linha, erro.value.coluna) == (2, 4)

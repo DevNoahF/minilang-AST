@@ -6,7 +6,7 @@ from .operacoes import aplicar_operacao
 
 
 def executar_bytecode(bytecode):
-    bytecode = validar_bytecode(bytecode)
+    bytecode = validar_bytecode(bytecode,permitir_opcode_desconhecido=True,)
     instrucoes = bytecode["instructions"]
 
     pc = 0
@@ -69,7 +69,7 @@ def executar_bytecode(bytecode):
             valor = pilha.pop(linha, coluna)
             memoria.store(argumento, valor, linha, coluna)
             pc += 1
-            
+
         elif opcode == "JMP":
             destino = argumento
 
@@ -92,7 +92,4 @@ def executar_bytecode(bytecode):
 
         else:
             raise ErroExecucao(
-                f"instrução ainda não implementada: {opcode}",
-                linha,
-                coluna,
-            )
+                f"instrução inválida: {opcode}",linha,coluna,)
