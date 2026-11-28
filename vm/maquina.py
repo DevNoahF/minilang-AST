@@ -21,7 +21,7 @@ def executar_bytecode(bytecode):
         argumento = instrucao.get("arg")
 
         origem = bytecode["source_map"].get(str(pc), {})
-        
+
         if not isinstance(origem, dict):
             origem = {}
         linha = origem.get("line")
@@ -67,6 +67,27 @@ def executar_bytecode(bytecode):
             valor = pilha.pop(linha, coluna)
             memoria.store(argumento, valor, linha, coluna)
             pc += 1
+            
+        elif opcode == "JMP":
+            destino = argumento
+
+            if type(destino) is not int or not 0 <= destino < len(instrucoes):
+                raise ErroExecucao("destino de salto inválido", linha, coluna)
+            pc = destino
+
+        elif opcode == "JMP_FALSE":
+            condicao = pilha.pop(linha, coluna)
+
+            if type(condicao) is not bool:
+                raise ErroExecucao("JMP_FALSE exige bool", linha, coluna)
+
+            destino = argumento
+
+            if type(destino) is not int or not 0 <= destino < len(instrucoes):
+                raise ErroExecucao("destino de salto inválido", linha, coluna)
+
+            pc = destino if not condicao else pc + 1
+
         else:
             raise ErroExecucao(
                 f"instrução ainda não implementada: {opcode}",

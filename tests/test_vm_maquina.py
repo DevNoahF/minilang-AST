@@ -64,3 +64,20 @@ def test_store_e_load():
     }
 
     assert executar_bytecode(bytecode) == ["42"]
+
+def test_jmp_pula_instrucoes():
+    bytecode = {
+        "version": 1,
+        "instructions": [
+            {"op": "JMP", "arg": 3},
+            {"op": "PUSH_INT", "arg": 99},
+            {"op": "PRINT"},
+            {"op": "PUSH_INT", "arg": 7},
+            {"op": "PRINT"},
+            {"op": "HALT"},
+        ],
+        "memory_types": [],
+        "source_map": {},
+    }
+
+    assert executar_bytecode(bytecode) == ["7"]
