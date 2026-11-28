@@ -33,6 +33,7 @@ OPERADORES = {
 class GeradorBytecode:
     def __init__(self):
         self.instrucoes = []
+        self.source_map = []
         self.rotulos = {}
         self.posicoes = {}
         self.memory_types = []
