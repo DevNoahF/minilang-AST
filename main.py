@@ -52,14 +52,15 @@ def _gerar(ast):
     """AST anotada -> (RI, bytecode). Devolve None se o bytecode falhar."""
    
     from compilador.gerador_bytecode import ExceptionBytecode, gerar_bytecode
+    from compilador.diagnosticos import ExceptionRepresentacaoIntermediaria
     from compilador.representacao_intermediaria import (
         gerar_representacao_intermediaria,
     )
 
-    ri = gerar_representacao_intermediaria(ast)
     try:
+        ri = gerar_representacao_intermediaria(ast)
         bytecode = gerar_bytecode(ri)
-    except ExceptionBytecode as error:
+    except (ExceptionRepresentacaoIntermediaria, ExceptionBytecode) as error:
         print(error, file=sys.stderr)
         return None
     return ri, bytecode

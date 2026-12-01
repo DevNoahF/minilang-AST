@@ -26,6 +26,7 @@ class Atribuicao:
 @dataclass
 class Saida:
     expressao: object
+    token: object = field(default=None, compare=False)
 
 
 @dataclass

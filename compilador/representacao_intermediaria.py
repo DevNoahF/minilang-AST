@@ -1,190 +1,179 @@
-
-from typing import Union
-
 from .ast_nodes import (
-    Atribuicao,
-    Binaria,
-    Declaracao,
-    Inteiro,
-    Programa,
-    Saida,
-    VariavelAST,
+    Atribuicao, Binaria, Bloco, Booleano, Condicional, Declaracao,
+    Enquanto, Inteiro, Para, Programa, Saida, VariavelAST,
 )
-
-from .models.models_representacao_intermediaria import (
-    InstrucaoBinaria,
-    InstrucaoCopia,
-    InstrucaoImprimir,
-    VariavelRI as Operando,
-)
-from .diagnosticos import (
-    ExceptionSemantica,
-    erro_representacao_intermediaria,
+from .diagnosticos import ExceptionRepresentacaoIntermediaria
+from .models.models_bytecode import (
+    Constante, Referencia, RIBinaria, RICopia, RIGoto,
+    RIIfFalse, RIPrint, RIRotulo,
 )
 
 
-InstrucaoRI = Union[
-    InstrucaoCopia,
-    InstrucaoBinaria,
-    InstrucaoImprimir,
-]
+def _posicao(token):
+    if token is None:
+        return None, None
+    return token.line, token.column
 
 
-def gerar_representacao_intermediaria(programa: Programa):
-    if not isinstance(programa, Programa):
-        erro_representacao_intermediaria(
-            "A entrada deve ser um no Programa da AST"
-        )
-    if not isinstance(programa.itens, list):
-        erro_representacao_intermediaria(
-            "Os itens do Programa da AST devem ser uma lista"
-        )
+def _texto_operando(operando):
+    if isinstance(operando, Referencia):
+        return operando.nome
+    if isinstance(operando, Constante):
+        if type(operando.valor) is bool:
+            return "true" if operando.valor else "false"
+        if type(operando.valor) is int:
+            return str(operando.valor)
+    raise ExceptionRepresentacaoIntermediaria("Operando de RI inválido")
 
-    instrucoes = []
-    simbolos = {}
-    contador = 0
 
-    def gerar_expressao(no):
-        nonlocal contador
+class GeradorRI:
+    def __init__(self):
+        self.instrucoes = []
+        self.temporarios = 0
+        self.rotulos = 0
 
+    def novo_temporario(self, tipo):
+        if tipo not in ("int", "bool"):
+            raise ExceptionRepresentacaoIntermediaria("Expressão sem tipo válido")
+        self.temporarios += 1
+        return Referencia(f"t{self.temporarios}", tipo)
+
+    def novo_rotulo(self):
+        self.rotulos += 1
+        return f"L{self.rotulos}"
+
+    def referencia(self, simbolo):
+        if simbolo is None:
+            raise ExceptionRepresentacaoIntermediaria("Símbolo não resolvido na AST")
+        return Referencia(simbolo.id, simbolo.tipo)
+
+    def expressao(self, no):
         if isinstance(no, Inteiro):
-            return Operando(no.valor)
-        
+            return Constante(no.valor)
+        if isinstance(no, Booleano):
+            return Constante(no.valor)
         if isinstance(no, VariavelAST):
-            if no.nome not in simbolos:
-                token = no.token
-                raise ExceptionSemantica(
-                    f"Variável não declarada: {no.nome}",
-                    token.line if token is not None else None,
-                    token.column if token is not None else None,
-                )
-
-            return Operando(simbolos[no.nome])
-
+            return self.referencia(no.simbolo)
         if isinstance(no, Binaria):
-            if no.operador not in {"+", "-", "*", "/"}:
-                token = no.token
-                erro_representacao_intermediaria(
-                    f"Operador não suportado: {no.operador}",
-                    token.line if token is not None else None,
-                    token.column if token is not None else None,
+            if no.operador not in {
+                "+", "-", "*", "/", "<", "<=", ">", ">=",
+                "==", "!=", "AND", "OR",
+            }:
+                raise ExceptionRepresentacaoIntermediaria(
+                    f"Operador não suportado: {no.operador}"
                 )
-
-            esquerda = gerar_expressao(no.esquerda)
-            direita = gerar_expressao(no.direita)
-
-            contador += 1
-            temporaria = f"t{contador}"
-
-            instrucoes.append(
-                InstrucaoBinaria(
-                    temporaria,
-                    esquerda,
-                    no.operador,
-                    direita
-                )
+            esquerda = self.expressao(no.esquerda)
+            direita = self.expressao(no.direita)
+            destino = self.novo_temporario(no.tipo)
+            linha, coluna = _posicao(no.token)
+            self.instrucoes.append(
+                RIBinaria(destino, esquerda, no.operador, direita, linha, coluna)
             )
-
-            return Operando(temporaria)
-
-        token = getattr(no, "token", None)
-        erro_representacao_intermediaria(
-            f"Expressão desconhecida: {type(no).__name__}",
-            token.line if token is not None else None,
-            token.column if token is not None else None,
+            return destino
+        raise ExceptionRepresentacaoIntermediaria(
+            f"Expressão desconhecida: {type(no).__name__}"
         )
 
-    for item in programa.itens:
-
-        if isinstance(item, Declaracao):
-            if item.nome in simbolos:
-                token = item.token
-                raise ExceptionSemantica(
-                    f"Variável já declarada: {item.nome}",
-                    token.line if token is not None else None,
-                    token.column if token is not None else None,
-                )
-
-            destino = f"s{len(simbolos)}"
-            simbolos[item.nome] = destino
-
-            instrucoes.append(
-                InstrucaoCopia(destino, Operando(0))
-            )
-
-        elif isinstance(item, Atribuicao):
-            if item.nome not in simbolos:
-                token = item.token
-                raise ExceptionSemantica(
-                    f"Variável não declarada: {item.nome}",
-                    token.line if token is not None else None,
-                    token.column if token is not None else None,
-                )
-
-            destino = simbolos[item.nome]
-            origem = gerar_expressao(item.expressao)
-
-            instrucoes.append(
-                InstrucaoCopia(destino, origem)
-            )
-
-        elif isinstance(item, Saida):
-            operando = gerar_expressao(item.expressao)
-
-            instrucoes.append(
-                InstrucaoImprimir(operando)
-            )
-
+    def item(self, no):
+        if isinstance(no, (Programa, Bloco)):
+            for item in no.itens:
+                self.item(item)
+        elif isinstance(no, Declaracao):
+            destino = self.referencia(no.simbolo)
+            padrao = 0 if destino.tipo == "int" else False
+            linha, coluna = _posicao(no.token)
+            self.instrucoes.append(RICopia(destino, Constante(padrao), linha, coluna))
+            if no.inicializador is not None:
+                origem = self.expressao(no.inicializador)
+                self.instrucoes.append(RICopia(destino, origem, linha, coluna))
+        elif isinstance(no, Atribuicao):
+            destino = self.referencia(no.simbolo)
+            origem = self.expressao(no.expressao)
+            linha, coluna = _posicao(no.token)
+            self.instrucoes.append(RICopia(destino, origem, linha, coluna))
+        elif isinstance(no, Saida):
+            operando = self.expressao(no.expressao)
+            linha, coluna = _posicao(no.token)
+            self.instrucoes.append(RIPrint(operando, linha, coluna))
+        elif isinstance(no, Condicional):
+            condicao = self.expressao(no.condicao)
+            rotulo_senao = self.novo_rotulo()
+            linha, coluna = _posicao(no.token)
+            self.instrucoes.append(RIIfFalse(condicao, rotulo_senao, linha, coluna))
+            self.item(no.entao)
+            if no.senao is not None:
+                rotulo_fim = self.novo_rotulo()
+                self.instrucoes.append(RIGoto(rotulo_fim, linha, coluna))
+                self.instrucoes.append(RIRotulo(rotulo_senao))
+                self.item(no.senao)
+                self.instrucoes.append(RIRotulo(rotulo_fim))
+            else:
+                self.instrucoes.append(RIRotulo(rotulo_senao))
+        elif isinstance(no, Enquanto):
+            inicio = self.novo_rotulo()
+            fim = self.novo_rotulo()
+            linha, coluna = _posicao(no.token)
+            self.instrucoes.append(RIRotulo(inicio))
+            condicao = self.expressao(no.condicao)
+            self.instrucoes.append(RIIfFalse(condicao, fim, linha, coluna))
+            self.item(no.corpo)
+            self.instrucoes.append(RIGoto(inicio, linha, coluna))
+            self.instrucoes.append(RIRotulo(fim))
+        elif isinstance(no, Para):
+            if no.inicializacao is not None:
+                self.item(no.inicializacao)
+            inicio = self.novo_rotulo()
+            fim = self.novo_rotulo()
+            linha, coluna = _posicao(no.token)
+            self.instrucoes.append(RIRotulo(inicio))
+            if no.condicao is not None:
+                condicao = self.expressao(no.condicao)
+                self.instrucoes.append(RIIfFalse(condicao, fim, linha, coluna))
+            self.item(no.corpo)
+            if no.atualizacao is not None:
+                self.item(no.atualizacao)
+            self.instrucoes.append(RIGoto(inicio, linha, coluna))
+            self.instrucoes.append(RIRotulo(fim))
         else:
-            token = getattr(item, "token", None)
-            erro_representacao_intermediaria(
-                f"Instrução desconhecida: {type(item).__name__}",
-                token.line if token is not None else None,
-                token.column if token is not None else None,
+            raise ExceptionRepresentacaoIntermediaria(
+                f"Instrução desconhecida: {type(no).__name__}"
             )
 
-    return instrucoes
+
+def gerar_representacao_intermediaria(programa):
+    if not isinstance(programa, Programa):
+        raise ExceptionRepresentacaoIntermediaria("A entrada deve ser um Programa")
+    gerador = GeradorRI()
+    gerador.item(programa)
+    return gerador.instrucoes
 
 
 def formatar_representacao_intermediaria(instrucoes):
     linhas = []
-
     for instrucao in instrucoes:
-
-        if isinstance(instrucao, InstrucaoCopia):
-            origem = formatar_operando(instrucao.origem)
-            linhas.append(f"{instrucao.destino} = {origem}")
-
-        elif isinstance(instrucao, InstrucaoBinaria):
-            esquerda = formatar_operando(instrucao.esquerda)
-            direita = formatar_operando(instrucao.direita)
-
+        if isinstance(instrucao, RICopia):
             linhas.append(
-                f"{instrucao.destino} = {esquerda} "
-                f"{instrucao.operador} {direita}"
+                f"{instrucao.destino.nome} = {_texto_operando(instrucao.origem)}"
             )
-
-        elif isinstance(instrucao, InstrucaoImprimir):
-            operando = formatar_operando(instrucao.operando)
-            linhas.append(f"PRINT {operando}")
+        elif isinstance(instrucao, RIBinaria):
+            linhas.append(
+                f"{instrucao.destino.nome} = "
+                f"{_texto_operando(instrucao.esquerda)} {instrucao.operador} "
+                f"{_texto_operando(instrucao.direita)}"
+            )
+        elif isinstance(instrucao, RIRotulo):
+            linhas.append(f"{instrucao.nome}:")
+        elif isinstance(instrucao, RIGoto):
+            linhas.append(f"GOTO {instrucao.rotulo}")
+        elif isinstance(instrucao, RIIfFalse):
+            linhas.append(
+                f"IF_FALSE {_texto_operando(instrucao.condicao)} "
+                f"GOTO {instrucao.rotulo}"
+            )
+        elif isinstance(instrucao, RIPrint):
+            linhas.append(f"PRINT {_texto_operando(instrucao.operando)}")
         else:
-            erro_representacao_intermediaria(
+            raise ExceptionRepresentacaoIntermediaria(
                 f"Instrução de RI desconhecida: {type(instrucao).__name__}"
             )
-
     return "\n".join(linhas)
-
-
-def formatar_operando(operando):
-    if not isinstance(operando, Operando):
-        erro_representacao_intermediaria("Operando de RI inválido")
-
-    if type(operando.valor) is int:
-        return str(operando.valor)
-
-    if isinstance(operando.valor, str):
-        return operando.valor
-
-    erro_representacao_intermediaria(
-        f"Valor de operando inválido: {type(operando.valor).__name__}"
-    )

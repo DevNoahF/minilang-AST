@@ -83,12 +83,12 @@ class Parser:
         return esquerda
 
     def saida(self):
-        self.expect("KW_PRINT")
+        token = self.expect("KW_PRINT")
         self.expect("LPAREN")
         no = self.expressao()
         self.expect("RPAREN")
         self.expect("SEMICOLON")
-        return Saida(no)
+        return Saida(no, token)
 
     def expressao(self):
         return expressao(self, self.criar_binaria)
