@@ -6,7 +6,7 @@ from .ast_nodes import (
     Atribuicao, Binaria, Bloco, Booleano, Condicional, Declaracao,
     Enquanto, Inteiro, Para, Programa, Saida, VariavelAST,
 )
-from models.models_semantica import Diagnostico, Escopo, Simbolo
+from .models.models_semantica import Diagnostico, Escopo, Simbolo
 
 
 ERRO = "ERRO"
