@@ -1,12 +1,10 @@
-"""Análise de nomes, escopos e tipos da MiniLang."""
-
 from dataclasses import dataclass, field
 
 from .ast_nodes import (
     Atribuicao, Binaria, Bloco, Booleano, Condicional, Declaracao,
     Enquanto, Inteiro, Para, Programa, Saida, VariavelAST,
 )
-from models.models_semantica import Diagnostico, Escopo, Simbolo
+from .models.models_semantica import Diagnostico, Escopo, Simbolo
 
 
 ERRO = "ERRO"

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -14,7 +14,7 @@ class Simbolo:
 class Escopo:
     id: int
     pai: object = None
-    simbolos: dict 
+    simbolos: dict = field(default_factory=dict)
 
 
 @dataclass

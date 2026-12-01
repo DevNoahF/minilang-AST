@@ -19,7 +19,7 @@ from .models.models_representacao_intermediaria import (
 )
 from .diagnosticos import (
     ExceptionSemantica,
-    erro_representacao_intermediaria,
+    ExceptionRepresentacaoIntermediaria,
 )
 
 
@@ -32,11 +32,11 @@ InstrucaoRI = Union[
 
 def gerar_representacao_intermediaria(programa: Programa):
     if not isinstance(programa, Programa):
-        erro_representacao_intermediaria(
+        raise ExceptionRepresentacaoIntermediaria(
             "A entrada deve ser um no Programa da AST"
         )
     if not isinstance(programa.itens, list):
-        erro_representacao_intermediaria(
+        raise ExceptionRepresentacaoIntermediaria(
             "Os itens do Programa da AST devem ser uma lista"
         )
 
@@ -45,8 +45,8 @@ def gerar_representacao_intermediaria(programa: Programa):
     contador = 0
 
     def gerar_expressao(no):
-        nonlocal contador
-
+        nonlocal contador #permite modificar a variável extern
+        
         if isinstance(no, Inteiro):
             return Operando(no.valor)
         
@@ -64,7 +64,7 @@ def gerar_representacao_intermediaria(programa: Programa):
         if isinstance(no, Binaria):
             if no.operador not in {"+", "-", "*", "/"}:
                 token = no.token
-                erro_representacao_intermediaria(
+                raise ExceptionRepresentacaoIntermediaria(
                     f"Operador não suportado: {no.operador}",
                     token.line if token is not None else None,
                     token.column if token is not None else None,
@@ -88,7 +88,7 @@ def gerar_representacao_intermediaria(programa: Programa):
             return Operando(temporaria)
 
         token = getattr(no, "token", None)
-        erro_representacao_intermediaria(
+        raise ExceptionRepresentacaoIntermediaria(
             f"Expressão desconhecida: {type(no).__name__}",
             token.line if token is not None else None,
             token.column if token is not None else None,
@@ -137,7 +137,7 @@ def gerar_representacao_intermediaria(programa: Programa):
 
         else:
             token = getattr(item, "token", None)
-            erro_representacao_intermediaria(
+            raise ExceptionRepresentacaoIntermediaria(
                 f"Instrução desconhecida: {type(item).__name__}",
                 token.line if token is not None else None,
                 token.column if token is not None else None,
@@ -168,7 +168,7 @@ def formatar_representacao_intermediaria(instrucoes):
             operando = formatar_operando(instrucao.operando)
             linhas.append(f"PRINT {operando}")
         else:
-            erro_representacao_intermediaria(
+            raise ExceptionRepresentacaoIntermediaria(
                 f"Instrução de RI desconhecida: {type(instrucao).__name__}"
             )
 
@@ -177,7 +177,7 @@ def formatar_representacao_intermediaria(instrucoes):
 
 def formatar_operando(operando):
     if not isinstance(operando, Operando):
-        erro_representacao_intermediaria("Operando de RI inválido")
+        raise ExceptionRepresentacaoIntermediaria("Operando de RI inválido")
 
     if type(operando.valor) is int:
         return str(operando.valor)
@@ -185,6 +185,6 @@ def formatar_operando(operando):
     if isinstance(operando.valor, str):
         return operando.valor
 
-    erro_representacao_intermediaria(
+    raise ExceptionRepresentacaoIntermediaria(
         f"Valor de operando inválido: {type(operando.valor).__name__}"
     )
