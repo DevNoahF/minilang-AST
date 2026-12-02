@@ -1,4 +1,4 @@
-from ..ast_nodes import Bloco, Condicional, Enquanto, Para
+from ..models.models_ast import Bloco, Condicional, Enquanto, Para
 
 
 def bloco(parser):

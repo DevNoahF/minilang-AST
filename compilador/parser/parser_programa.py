@@ -1,5 +1,26 @@
-from ..ast_nodes import Programa
 from ..diagnosticos import ExceptionSyntax
+from ..models.models_ast import Declaracao, Programa, Saida
+
+
+def declaracao(parser, permitir_inicializador=False):
+    tipo = parser.advance()
+    if tipo.type not in ("KW_INT", "KW_BOOL"):
+        raise ExceptionSyntax(tipo, ("KW_INT", "KW_BOOL"))
+    nome = parser.expect("IDENT")
+    inicializador = None
+    if permitir_inicializador and parser.match("ASSIGN"):
+        inicializador = parser.expressao()
+    parser.expect("SEMICOLON")
+    return Declaracao(nome.lexeme, inicializador, tipo.lexeme, nome)
+
+
+def saida(parser):
+    token = parser.expect("KW_PRINT")
+    parser.expect("LPAREN")
+    expressao = parser.expressao()
+    parser.expect("RPAREN")
+    parser.expect("SEMICOLON")
+    return Saida(expressao, token)
 
 
 def item(parser):
@@ -22,7 +43,10 @@ def item(parser):
 
     raise ExceptionSyntax(
         token=token,
-        expected=("KW_INT", "KW_BOOL", "IDENT", "KW_PRINT", "LBRACE", "KW_IF", "KW_WHILE", "KW_FOR"),
+        expected=(
+            "KW_INT", "KW_BOOL", "IDENT", "KW_PRINT", "LBRACE",
+            "KW_IF", "KW_WHILE", "KW_FOR",
+        ),
     )
 
 

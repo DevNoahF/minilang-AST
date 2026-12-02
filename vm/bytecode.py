@@ -51,7 +51,8 @@ def validar_bytecode(dados, permitir_opcode_desconhecido=False):
     if type(dados["source_map"]) is not dict:
         raise ErroBytecode("source_map deve ser um objeto")
 
-    for indice, instrucao in enumerate(instrucoes):_validar_instrucao(instrucao,indice,permitir_opcode_desconhecido,)
+    for indice, instrucao in enumerate(instrucoes):
+        _validar_instrucao(instrucao, indice, permitir_opcode_desconhecido)
 
     if instrucoes[-1].get("op") != "HALT":
         raise ErroBytecode("a última instrução deve ser HALT")
@@ -74,25 +75,30 @@ def _normalizar_formato(dados):
 
     source_map = normalizado.get("source_map")
     if type(source_map) is list:
-        instrucoes = normalizado.get("instructions")
-
-        if type(instrucoes) is list and len(source_map) != len(instrucoes):
-            raise ErroBytecode("source_map em lista deve ter uma entrada por instrução")
-
-        convertido = {}
-
-        for indice, origem in enumerate(source_map):
-            if origem is None:
-                continue
-
-            if type(origem) is not dict:
-                raise ErroBytecode(f"source_map inválido no índice {indice}")
-                
-            convertido[str(indice)] = {"line": origem.get("line", origem.get("linha")),"column": origem.get("column", origem.get("coluna")),}
-
-        normalizado["source_map"] = convertido
+        normalizado["source_map"] = _normalizar_mapa(
+            source_map, normalizado.get("instructions")
+        )
 
     return normalizado
+
+
+def _normalizar_mapa(source_map, instrucoes):
+    if type(instrucoes) is list and len(source_map) != len(instrucoes):
+        raise ErroBytecode("source_map em lista deve ter uma entrada por instrução")
+
+    convertido = {}
+    for indice, origem in enumerate(source_map):
+        if origem is None:
+            continue
+        if type(origem) is not dict:
+            raise ErroBytecode(f"source_map inválido no índice {indice}")
+
+        convertido[str(indice)] = {
+            "line": origem.get("line", origem.get("linha")),
+            "column": origem.get("column", origem.get("coluna")),
+        }
+
+    return convertido
 
 
 def _validar_instrucao(instrucao, indice, permitir_opcode_desconhecido=False):
@@ -106,13 +112,14 @@ def _validar_instrucao(instrucao, indice, permitir_opcode_desconhecido=False):
     if opcode not in ARGUMENTO_POR_OPCODE:
         if permitir_opcode_desconhecido:
             return
-            
+
         raise ErroBytecode(f"instrução inválida no índice {indice}: {opcode}")
 
     tipo_argumento = ARGUMENTO_POR_OPCODE[opcode]
     tem_argumento = "arg" in instrucao
 
-    if (tipo_argumento is None and tem_argumento) or (tipo_argumento is not None and not tem_argumento):
+    exige_argumento = tipo_argumento is not None
+    if exige_argumento != tem_argumento:
         raise ErroBytecode(f"argumento inválido para {opcode} no índice {indice}")
 
     if tipo_argumento == "int" and type(instrucao["arg"]) is not int:
