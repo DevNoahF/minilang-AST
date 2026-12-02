@@ -400,8 +400,12 @@ def test_execucoes_isoladas(tmp_path, capsys):
 
 
 @precisa_ri
-def test_compile_sem_saida_usa_o_mesmo_nome(tmp_path, capsys):
+def test_compile_sem_saida_usa_pasta_generated_bytecodes(tmp_path, capsys, monkeypatch):
+    import main as modulo_main
+
+    pasta_bytecodes = tmp_path / "generated_bytecodes"
+    monkeypatch.setattr(modulo_main, "DIRETORIO_BYTECODE", pasta_bytecodes)
     fonte = salvar(tmp_path, "print(1);")
     codigo, _, _ = rodar(capsys, "compile", str(fonte))
     assert codigo == 0
-    assert (tmp_path / "programa.bc").exists()
+    assert (pasta_bytecodes / "programa.bc").exists()

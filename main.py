@@ -8,6 +8,7 @@ from compilador.diagnosticos import ExceptionSyntax
 from compilador.semantica import AnalisadorSemantico, formatar_tabelas
 
 COMANDOS = ("compile", "run", "exec", "inspect")
+DIRETORIO_BYTECODE = Path(__file__).resolve().parent / "generated_bytecodes"
 
 
 
@@ -138,8 +139,17 @@ def _cmd_compile(args):
 
     from compilador.bytecode_io import salvar_bytecode
 
-    saida = Path(args.saida) if args.saida else Path(args.arquivo).with_suffix(".bc")
-    salvar_bytecode(bytecode, str(saida))
+    saida = (
+        Path(args.saida)
+        if args.saida
+        else DIRETORIO_BYTECODE / f"{Path(args.arquivo).stem}.bc"
+    )
+    try:
+        saida.parent.mkdir(parents=True, exist_ok=True)
+        salvar_bytecode(bytecode, str(saida))
+    except OSError as error:
+        print(f"Erro ao salvar bytecode: {error}", file=sys.stderr)
+        return 2
     print(f"Bytecode gerado em {saida}")
     return 0
 
@@ -211,7 +221,11 @@ def _montar_parser():
 
     p = sub.add_parser("compile", help="compila um .min e gera o .bc")
     p.add_argument("arquivo", help="programa .min")
-    p.add_argument("-o", "--saida", help="caminho do .bc (padrao: mesmo nome com .bc)")
+    p.add_argument(
+        "-o",
+        "--saida",
+        help="caminho do .bc (padrão: generated_bytecodes/<nome>.bc)",
+    )
     p.set_defaults(func=_cmd_compile)
 
     p = sub.add_parser("run", help="executa um .bc na VM")
