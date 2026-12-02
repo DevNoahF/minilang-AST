@@ -439,9 +439,13 @@ exemplo já foram preparados. A compilação e a execução do exemplo produzem 
 
 Devem acompanhar a entrega as pastas `compilador/`, `vm/`, `tests/` e `examples/`,
 o `main.py`, o `pytest.ini`, o `requirements.txt`, este README, a retrospectiva,
-o `evidencias.md` e o bytecode gerado em `generated_bytecodes/programa.bc`.
-O `examples/programa.bc` também é usado pela suíte e pode ser preparado com
-o comando da seção de testes.
+o `evidencias.md` e o bytecode salvo em `examples/programa.bc`, também usado
+pela suíte. Ele já acompanha o projeto e pode ser atualizado com o comando
+da seção de testes.
+
+A pasta `generated_bytecodes/` é criada ao compilar sem `-o`. Não é necessário
+entregar outra cópia do mesmo bytecode nessa pasta quando
+`examples/programa.bc` já acompanha a entrega.
 
 Se a entrega for pelo repositório, os arquivos necessários precisam estar no
 commit enviado. Se for por arquivo compactado, use os arquivos atuais da pasta
