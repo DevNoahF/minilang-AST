@@ -33,6 +33,25 @@ def executar(tmp_path, capsys, fonte):
     return rodar(capsys, "exec", str(salvar(tmp_path, fonte)))
 
 
+def linha_diagnostico(fase, linha, coluna, causa, codigo=None):
+    prefixo = codigo if codigo is not None else f"Erro {fase}"
+    return f"{prefixo} na linha {linha}, coluna {coluna}: {causa}"
+
+
+def assert_diagnosticos(erro, fase, esperados):
+    if fase == "semantica":
+        linhas_esperadas = [
+            linha_diagnostico(fase, linha, coluna, causa, codigo)
+            for linha, coluna, codigo, causa in esperados
+        ]
+    else:
+        linhas_esperadas = [
+            linha_diagnostico(fase, linha, coluna, causa)
+            for linha, coluna, causa in esperados
+        ]
+    assert erro.splitlines() == linhas_esperadas
+
+
 CASOS = [
     ("print(2 + 3 * 4);", ["14"]),
     ("print((2 + 3) * 4);", ["20"]),
@@ -253,22 +272,52 @@ def test_arquivos_vazios_entregues_compilam_e_executam(
 
 
 SINTATICOS = [
-    "print(2 + );",
-    "if (true) print(1);",
-    "int x = 2;",
-    "print(-7);",
-    "print(1 < 2 < 3);",
-    "print(true == false == false);",
+    (
+        "print(2 + );", 1, 11,
+        "encontrado RPAREN (')'); esperado: INT_LITERAL, IDENT, LPAREN, KW_TRUE, KW_FALSE",
+    ),
+    ("if (true) print(1);", 1, 11, "encontrado KW_PRINT ('print'); esperado: LBRACE"),
+    ("int x = 2;", 1, 7, "encontrado ASSIGN ('='); esperado: SEMICOLON"),
+    (
+        "print(-7);", 1, 7,
+        "encontrado MINUS ('-'); esperado: INT_LITERAL, IDENT, LPAREN, KW_TRUE, KW_FALSE",
+    ),
+    ("print(1 < 2 < 3);", 1, 13, "encontrado LESS ('<'); esperado: RPAREN"),
+    (
+        "print(true == false == false);", 1, 21,
+        "encontrado EQUAL_EQUAL ('=='); esperado: RPAREN",
+    ),
 ]
 
 SEMANTICOS = [
-    "print(y);",
-    "int x; bool x;",
-    "int x; x = true;",
-    "print(1 == true);",
-    "if (1) { print(7); }",
-    "if (false) { print(y); }",
-    "z = y + 1;",
+    ("print(y);", [(1, 7, "E_NOME", "'y' não declarado neste ponto")]),
+    (
+        "int x; bool x;",
+        [(1, 13, "E_REDECLARACAO", "'x' já declarado em 1:5")],
+    ),
+    (
+        "int x; x = true;",
+        [(1, 8, "E_ATRIBUICAO", "'x' é int, mas a expressão é bool")],
+    ),
+    (
+        "print(1 == true);",
+        [(1, 9, "E_OPERANDOS", "operador '==' não aceita int e bool")],
+    ),
+    (
+        "if (1) { print(7); }",
+        [(1, 1, "E_CONDICAO", "condição deve ser bool, mas é int")],
+    ),
+    (
+        "if (false) { print(y); }",
+        [(1, 20, "E_NOME", "'y' não declarado neste ponto")],
+    ),
+    (
+        "z = y + 1;",
+        [
+            (1, 1, "E_NOME", "'z' não declarado neste ponto"),
+            (1, 5, "E_NOME", "'y' não declarado neste ponto"),
+        ],
+    ),
 ]
 
 
@@ -276,26 +325,35 @@ def test_erro_lexico(tmp_path, capsys):
     codigo, saida, erro = executar(tmp_path, capsys, "@x")
     assert codigo == 1
     assert saida == ""
-    assert "linha 1" in erro and "coluna 1" in erro
+    assert_diagnosticos(
+        erro, "lexico", [(1, 1, "simbolo invalido: '@'")]
+    )
 
 
-@pytest.mark.parametrize("fonte", SINTATICOS)
-def test_erro_sintatico(tmp_path, capsys, fonte):
+@pytest.mark.parametrize("fonte,linha,coluna,causa", SINTATICOS)
+def test_erro_sintatico(tmp_path, capsys, fonte, linha, coluna, causa):
     codigo, saida, erro = executar(tmp_path, capsys, fonte)
     assert codigo == 1
     assert saida == ""
-    assert erro.strip() != ""
+    assert_diagnosticos(erro, "sintatico", [(linha, coluna, causa)])
 
 
-@pytest.mark.parametrize("fonte", SEMANTICOS)
-def test_erro_semantico(tmp_path, capsys, fonte):
+@pytest.mark.parametrize("fonte,esperados", SEMANTICOS)
+def test_erro_semantico(tmp_path, capsys, fonte, esperados):
     codigo, saida, erro = executar(tmp_path, capsys, fonte)
     assert codigo == 1
     assert saida == ""
-    assert erro.strip() != ""
+    assert_diagnosticos(erro, "semantica", esperados)
 
 
-@pytest.mark.parametrize("fonte", ["@x"] + SINTATICOS + SEMANTICOS)
+FONTES_COM_ERRO = (
+    ["@x"]
+    + [caso[0] for caso in SINTATICOS]
+    + [caso[0] for caso in SEMANTICOS]
+)
+
+
+@pytest.mark.parametrize("fonte", FONTES_COM_ERRO)
 def test_compile_com_erro_nao_gera_bc(tmp_path, capsys, fonte):
     arq = salvar(tmp_path, fonte)
     bc = tmp_path / "saida.bc"
@@ -348,7 +406,11 @@ def test_inspect_com_erro(tmp_path, capsys):
     arq = salvar(tmp_path, "int x = 2;")
     codigo, _, erro = rodar(capsys, "inspect", str(arq))
     assert codigo == 1
-    assert erro.strip() != ""
+    assert_diagnosticos(
+        erro,
+        "sintatico",
+        [(1, 7, "encontrado ASSIGN ('='); esperado: SEMICOLON")],
+    )
 
 
 @precisa_ri
@@ -361,12 +423,17 @@ def test_inspect_completo(tmp_path, capsys):
 
 
 @precisa_ri
-@pytest.mark.parametrize("fonte", ["print(1 / 0);", "print(false AND (1 / 0 > 0));"])
-def test_divisao_por_zero(tmp_path, capsys, fonte):
+@pytest.mark.parametrize(
+    "fonte,coluna",
+    [("print(1 / 0);", 9), ("print(false AND (1 / 0 > 0));", 20)],
+)
+def test_divisao_por_zero(tmp_path, capsys, fonte, coluna):
     codigo, saida, erro = executar(tmp_path, capsys, fonte)
     assert codigo == 1
     assert saida == ""
-    assert erro.strip() != ""
+    assert_diagnosticos(
+        erro, "de execução", [(1, coluna, "divisão por zero")]
+    )
 
 
 @precisa_ri

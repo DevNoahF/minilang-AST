@@ -1,0 +1,214 @@
+EVIDÊNCIAS TEXTUAIS - TRABALHO FINAL MINILANG
+
+Programa: examples/programa.min
+Bytecode salvo: examples/programa.bc
+Os registros abaixo foram gerados em uma única compilação válida.
+A VM carregou e executou o arquivo .bc salvo por essa mesma compilação.
+
+=== FONTE ===
+int x;
+x = 2 + 3 * 4;
+print(x);
+
+=== TOKENS ===
+Token(KW_INT, 'int', 1:1)
+Token(IDENT, 'x', 1:5)
+Token(SEMICOLON, ';', 1:6)
+Token(IDENT, 'x', 2:1)
+Token(ASSIGN, '=', 2:3)
+Token(INT_LITERAL, '2', 2:5)
+Token(PLUS, '+', 2:7)
+Token(INT_LITERAL, '3', 2:9)
+Token(STAR, '*', 2:11)
+Token(INT_LITERAL, '4', 2:13)
+Token(SEMICOLON, ';', 2:14)
+Token(KW_PRINT, 'print', 3:1)
+Token(LPAREN, '(', 3:6)
+Token(IDENT, 'x', 3:7)
+Token(RPAREN, ')', 3:8)
+Token(SEMICOLON, ';', 3:9)
+Token(EOF, '', 4:1)
+
+=== AST ===
+Programa
+  Declaracao(x)
+  Atribuicao(x)
+    Binaria(+)
+      E: Inteiro(2)
+      D: Binaria(*)
+        E: Inteiro(3)
+        D: Inteiro(4)
+  Saida
+    VariavelAST(x)
+
+=== AST ANOTADA ===
+Programa
+  Declaracao(x): int -> s0
+  Atribuicao(x) -> s0
+    Binaria(+): int
+      E: Inteiro(2): int
+      D: Binaria(*): int
+        E: Inteiro(3): int
+        D: Inteiro(4): int
+  Saida
+    VariavelAST(x) -> s0: int
+
+=== SÍMBOLOS E TIPOS ===
+Escopo 0 (global)
+  s0  x  int  1:5
+
+=== DIAGNÓSTICOS DE COMPILAÇÃO ===
+Nenhum erro léxico, sintático ou semântico.
+
+=== REPRESENTAÇÃO INTERMEDIÁRIA ===
+s0 = 0
+t1 = 3 * 4
+t2 = 2 + t1
+s0 = t2
+PRINT s0
+
+=== BYTECODE - LISTAGEM ===
+0000  PUSH_INT 0
+0001  STORE 0
+0002  PUSH_INT 3
+0003  PUSH_INT 4
+0004  MUL
+0005  STORE 1
+0006  PUSH_INT 2
+0007  LOAD 1
+0008  ADD
+0009  STORE 2
+0010  LOAD 2
+0011  STORE 0
+0012  LOAD 0
+0013  PRINT
+0014  HALT
+
+=== BYTECODE - ARQUIVO JSON ===
+{
+  "version": 1,
+  "instructions": [
+    {
+      "op": "PUSH_INT",
+      "arg": 0
+    },
+    {
+      "op": "STORE",
+      "arg": 0
+    },
+    {
+      "op": "PUSH_INT",
+      "arg": 3
+    },
+    {
+      "op": "PUSH_INT",
+      "arg": 4
+    },
+    {
+      "op": "MUL"
+    },
+    {
+      "op": "STORE",
+      "arg": 1
+    },
+    {
+      "op": "PUSH_INT",
+      "arg": 2
+    },
+    {
+      "op": "LOAD",
+      "arg": 1
+    },
+    {
+      "op": "ADD"
+    },
+    {
+      "op": "STORE",
+      "arg": 2
+    },
+    {
+      "op": "LOAD",
+      "arg": 2
+    },
+    {
+      "op": "STORE",
+      "arg": 0
+    },
+    {
+      "op": "LOAD",
+      "arg": 0
+    },
+    {
+      "op": "PRINT"
+    },
+    {
+      "op": "HALT"
+    }
+  ],
+  "memory_types": [
+    "int",
+    "int",
+    "int"
+  ],
+  "source_map": {
+    "0": {
+      "line": 1,
+      "column": 5
+    },
+    "1": {
+      "line": 1,
+      "column": 5
+    },
+    "2": {
+      "line": 2,
+      "column": 11
+    },
+    "3": {
+      "line": 2,
+      "column": 11
+    },
+    "4": {
+      "line": 2,
+      "column": 11
+    },
+    "5": {
+      "line": 2,
+      "column": 11
+    },
+    "6": {
+      "line": 2,
+      "column": 7
+    },
+    "7": {
+      "line": 2,
+      "column": 7
+    },
+    "8": {
+      "line": 2,
+      "column": 7
+    },
+    "9": {
+      "line": 2,
+      "column": 7
+    },
+    "10": {
+      "line": 2,
+      "column": 1
+    },
+    "11": {
+      "line": 2,
+      "column": 1
+    },
+    "12": {
+      "line": 3,
+      "column": 1
+    },
+    "13": {
+      "line": 3,
+      "column": 1
+    }
+  }
+}
+
+=== SAÍDA DA VM ===
+14
