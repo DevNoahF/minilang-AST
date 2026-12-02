@@ -301,7 +301,19 @@ SEMANTICOS = [
     ),
     (
         "print(1 == true);",
-        [(1, 9, "E_OPERANDOS", "operador '==' não aceita int e bool")],
+        [(1, 9, "E_OPERANDOS", "operador '==' exige int e int ou bool e bool, mas recebeu int e bool")],
+    ),
+    (
+        "print(1 + true);",
+        [(1, 9, "E_OPERANDOS", "operador '+' exige int e int, mas recebeu int e bool")],
+    ),
+    (
+        "print(false < 2);",
+        [(1, 13, "E_OPERANDOS", "operador '<' exige int e int, mas recebeu bool e int")],
+    ),
+    (
+        "print(1 AND false);",
+        [(1, 9, "E_OPERANDOS", "operador 'AND' exige bool e bool, mas recebeu int e bool")],
     ),
     (
         "if (1) { print(7); }",

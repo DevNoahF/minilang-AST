@@ -134,9 +134,16 @@ class AnalisadorSemantico:
                 no.tipo = "bool"
             else:
                 no.tipo = ERRO
+                if no.operador in ("+", "-", "*", "/", "<", "<=", ">", ">="):
+                    esperado = "int e int"
+                elif no.operador in ("AND", "OR"):
+                    esperado = "bool e bool"
+                else:
+                    esperado = "int e int ou bool e bool"
                 self.erro(
                     "E_OPERANDOS",
-                    f"operador '{no.operador}' não aceita {esquerda} e {direita}", no.token,
+                    f"operador '{no.operador}' exige {esperado}, "
+                    f"mas recebeu {esquerda} e {direita}", no.token,
                 )
         else:
             raise TypeError(f"Expressão desconhecida: {type(no).__name__}")
