@@ -23,3 +23,9 @@ class Diagnostico:
     mensagem: str
     linha: int
     coluna: int
+
+    def __str__(self):
+        return (
+            f"{self.codigo} na linha {self.linha}, coluna {self.coluna}: "
+            f"{self.mensagem}"
+        )

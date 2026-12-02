@@ -1,5 +1,3 @@
-import json
-
 from .models.models_bytecode import (
     Constante,
     Referencia,
@@ -12,7 +10,7 @@ from .models.models_bytecode import (
 )
 from .diagnosticos import ExceptionBytecode
 
-VERSAO_FORMATO = "1.0"
+VERSAO_FORMATO = 1
 
 OPERADORES = {
     "+": "ADD",
@@ -33,7 +31,7 @@ OPERADORES = {
 class GeradorBytecode:
     def __init__(self):
         self.instrucoes = []
-        self.source_map = []
+        self.source_map = {}
         self.rotulos = {}
         self.posicoes = {}
         self.memory_types = []
@@ -50,14 +48,12 @@ class GeradorBytecode:
         instrucao = {"op": opcode}
         if argumento is not None:
             instrucao["arg"] = argumento
-        self.instrucoes.append(instrucao)
-
         linha = getattr(registro, "linha", None)
         coluna = getattr(registro, "coluna", None)
-        if linha is None or coluna is None:
-            self.source_map.append(None)
-        else:
-            self.source_map.append({"linha": linha, "coluna": coluna})
+        indice = len(self.instrucoes)
+        self.instrucoes.append(instrucao)
+        if linha is not None and coluna is not None:
+            self.source_map[str(indice)] = {"line": linha, "column": coluna}
 
     def empilhar(self, operando, registro):
         if isinstance(operando, Referencia):
@@ -119,8 +115,8 @@ class GeradorBytecode:
         self.primeira_passagem(ri)
         self.segunda_passagem()
         return {
-            "versao": VERSAO_FORMATO,
-            "instrucoes": self.instrucoes,
+            "version": VERSAO_FORMATO,
+            "instructions": self.instrucoes,
             "memory_types": self.memory_types,
             "source_map": self.source_map,
         }
@@ -128,26 +124,3 @@ class GeradorBytecode:
 
 def gerar_bytecode(ri):
     return GeradorBytecode().gerar(ri)
-
-
-def salvar_bytecode(bytecode, caminho):
-    with open(caminho, "w", encoding="utf-8") as arquivo:
-        json.dump(bytecode, arquivo, indent=2)
-
-
-def carregar_bytecode(caminho):
-    with open(caminho, "r", encoding="utf-8") as arquivo:
-        return json.load(arquivo)
-
-
-def formatar_bytecode(bytecode):
-    linhas = []
-    for i, instrucao in enumerate(bytecode["instrucoes"]):
-        texto = instrucao["op"]
-        if "arg" in instrucao:
-            arg = instrucao["arg"]
-            if isinstance(arg, bool):
-                arg = "true" if arg else "false"
-            texto += f" {arg}"
-        linhas.append(f"{i:04d}  {texto}")
-    return "\n".join(linhas)

@@ -44,13 +44,13 @@ class Parser:
     def at_end(self):
         return self.peek().type == "EOF"
 
-    def declaracao(self):
+    def declaracao(self, permitir_inicializador=False):
         tipo = self.advance()
         if tipo.type not in ("KW_INT", "KW_BOOL"):
             raise ExceptionSyntax(tipo, ("KW_INT", "KW_BOOL"))
         nome = self.expect("IDENT")
         inicializador = None
-        if self.match("ASSIGN"):
+        if permitir_inicializador and self.match("ASSIGN"):
             inicializador = self.expressao()
         self.expect("SEMICOLON")
         return Declaracao(nome.lexeme, inicializador, tipo.lexeme, nome)

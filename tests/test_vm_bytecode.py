@@ -6,7 +6,8 @@ from vm.bytecode import validar_bytecode
 from vm.erros import ErroBytecode
 from vm.maquina import executar_bytecode
 from vm.carregador import carregar_bytecode
-from compilador.gerador_bytecode import gerar_bytecode, salvar_bytecode
+from compilador.bytecode_io import salvar_bytecode
+from compilador.gerador_bytecode import gerar_bytecode
 from compilador.models.models_bytecode import Constante, RIPrint
 
 
@@ -39,7 +40,7 @@ def test_aceita_formato_emitido_pelo_gerador_e_executa(tmp_path):
     normalizado = carregar_bytecode(caminho)
 
     assert normalizado["version"] == 1
-    assert normalizado["instructions"] == bytecode_compilador["instrucoes"]
+    assert normalizado["instructions"] == bytecode_compilador["instructions"]
     assert normalizado["source_map"] == {
         "0": {"line": 4, "column": 8},
         "1": {"line": 4, "column": 8},

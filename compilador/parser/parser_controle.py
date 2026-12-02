@@ -33,7 +33,7 @@ def para(parser):
 
     inicializacao = None
     if parser.peek().type in ("KW_INT", "KW_BOOL"):
-        inicializacao = parser.declaracao()
+        inicializacao = parser.declaracao(permitir_inicializador=True)
     elif parser.peek().type == "SEMICOLON":
         parser.advance()
     else:

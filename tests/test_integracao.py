@@ -360,6 +360,35 @@ def test_compile_e_run_sem_o_fonte(tmp_path, capsys):
 
 
 @precisa_ri
+def test_exec_entrega_bytecode_diretamente_a_vm(tmp_path, capsys, monkeypatch):
+    import vm.carregador
+    import vm.maquina
+
+    bytecodes = []
+
+    def executar(bytecode):
+        bytecodes.append(bytecode)
+        return ["direto"]
+
+    monkeypatch.setattr(vm.maquina, "executar_bytecode", executar)
+    monkeypatch.setattr(
+        vm.carregador,
+        "carregar_bytecode",
+        lambda *_: pytest.fail("exec não deve carregar um arquivo temporário"),
+    )
+
+    codigo, saida, erro = rodar(
+        capsys, "exec", str(salvar(tmp_path, "print(1);"))
+    )
+
+    assert codigo == 0
+    assert saida.splitlines() == ["direto"]
+    assert erro == ""
+    assert len(bytecodes) == 1
+    assert bytecodes[0]["version"] == 1
+
+
+@precisa_ri
 def test_execucoes_isoladas(tmp_path, capsys):
     fonte = salvar(tmp_path, "int x; print(x); x = 5;")
     bc = tmp_path / "programa.bc"

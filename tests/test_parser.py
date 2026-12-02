@@ -258,6 +258,24 @@ def test_programa_completo_com_lexer_real():
     ])
 
 
+@pytest.mark.parametrize("source", [
+    "int x = 2;",
+    "print(1 < 2 < 3);",
+    "print(true == false == false);",
+])
+def test_rejeita_inicializador_de_declaracao_e_operadores_encadeados(source):
+    entrada, diagnostics = Lexer(source).scan_tokens()
+    assert diagnostics == []
+    with pytest.raises(ExceptionSyntax):
+        Parser(entrada).programa()
+
+
+def test_aceita_igualdade_apos_uma_comparacao():
+    entrada, diagnostics = Lexer("print(1 < 2 == true);").scan_tokens()
+    assert diagnostics == []
+    assert isinstance(Parser(entrada).programa(), Programa)
+
+
 @pytest.mark.parametrize(("source", "codigo", "trecho"), [
     ("print(1 / 0);", 0, "Binaria(/)"),
     ("print(2 + );", 1, "linha 1, coluna 11"),

@@ -1,6 +1,5 @@
 import argparse
 import sys
-import tempfile
 from pathlib import Path
 
 from compilador import Lexer, Parser
@@ -84,11 +83,22 @@ def _compilar(source):
 def _executar_bc(caminho):
     """Executa um .bc usando somente a VM (sem compilador, AST ou fonte)."""
     from vm.carregador import carregar_bytecode
+    from vm.erros import ErroBytecode
+
+    try:
+        bytecode = carregar_bytecode(str(caminho))
+    except ErroBytecode as erro:
+        print(erro, file=sys.stderr)
+        return 1
+
+    return _executar_bytecode(bytecode)
+
+
+def _executar_bytecode(bytecode):
     from vm.erros import ErroBytecode, ErroExecucao
     from vm.maquina import executar_bytecode
 
     try:
-        bytecode = carregar_bytecode(str(caminho))
         saida = executar_bytecode(bytecode)
     except (ErroBytecode, ErroExecucao) as erro:
         print(erro, file=sys.stderr)
@@ -126,7 +136,7 @@ def _cmd_compile(args):
         return 1
     _, bytecode = resultado
 
-    from compilador.gerador_bytecode import salvar_bytecode
+    from compilador.bytecode_io import salvar_bytecode
 
     saida = Path(args.saida) if args.saida else Path(args.arquivo).with_suffix(".bc")
     salvar_bytecode(bytecode, str(saida))
@@ -147,12 +157,7 @@ def _cmd_exec(args):
         return 1
     _, bytecode = resultado
 
-    from compilador.gerador_bytecode import salvar_bytecode
-
-    with tempfile.TemporaryDirectory() as pasta:
-        caminho = Path(pasta) / "programa.bc"
-        salvar_bytecode(bytecode, str(caminho))
-        return _executar_bc(caminho)
+    return _executar_bytecode(bytecode)
 
 
 def _cmd_inspect(args):
@@ -188,7 +193,7 @@ def _cmd_inspect(args):
             return 1
         ri, bytecode = resultado
 
-        from compilador.gerador_bytecode import formatar_bytecode
+        from compilador.bytecode_io import formatar_bytecode
         from compilador.representacao_intermediaria import (
             formatar_representacao_intermediaria,
         )

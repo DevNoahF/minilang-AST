@@ -11,10 +11,6 @@ from .models.models_semantica import Diagnostico, Escopo, Simbolo
 
 ERRO = "ERRO"
 
-def __str__(self):
-    return f"{self.codigo} na linha {self.linha}, coluna {self.coluna}: {self.mensagem}"
-
-
 class AnalisadorSemantico:
     def __init__(self):
         global_ = Escopo(0)

@@ -91,8 +91,8 @@ def test_if_else_e_mapa_de_origem_da_divisao():
     divisao = next(r for r in ri if isinstance(r, RIBinaria) and r.operador == "/")
     assert (divisao.linha, divisao.coluna) == (2, 9)
     bc = gerar_bytecode(ri)
-    indice = next(i for i, r in enumerate(bc["instrucoes"]) if r["op"] == "DIV")
-    assert bc["source_map"][indice] == {"linha": 2, "coluna": 9}
+    indice = next(i for i, r in enumerate(bc["instructions"]) if r["op"] == "DIV")
+    assert bc["source_map"][str(indice)] == {"line": 2, "column": 9}
 
 
 def test_compilacoes_criam_temporarios_e_rotulos_novos():

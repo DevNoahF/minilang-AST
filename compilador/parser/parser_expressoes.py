@@ -22,7 +22,7 @@ def logico_e(parser, criar_binaria):
 
 def igualdade(parser, criar_binaria):
     esquerda = comparacao(parser, criar_binaria)
-    while parser.peek().type in ("EQUAL_EQUAL", "BANG_EQUAL"):
+    if parser.peek().type in ("EQUAL_EQUAL", "BANG_EQUAL"):
         operador = parser.advance()
         direita = comparacao(parser, criar_binaria)
         esquerda = criar_binaria(operador, esquerda, direita)
@@ -32,7 +32,7 @@ def igualdade(parser, criar_binaria):
 
 def comparacao(parser, criar_binaria):
     esquerda = adicao(parser, criar_binaria)
-    while parser.peek().type in ("LESS", "LESS_EQUAL", "GREATER", "GREATER_EQUAL"):
+    if parser.peek().type in ("LESS", "LESS_EQUAL", "GREATER", "GREATER_EQUAL"):
         operador = parser.advance()
         direita = adicao(parser, criar_binaria)
         esquerda = criar_binaria(operador, esquerda, direita)

@@ -1,12 +1,8 @@
 import pytest
 
 from compilador.diagnosticos import ExceptionBytecode
-from compilador.gerador_bytecode import (
-    carregar_bytecode,
-    formatar_bytecode,
-    gerar_bytecode,
-    salvar_bytecode,
-)
+from compilador.bytecode_io import formatar_bytecode, salvar_bytecode
+from compilador.gerador_bytecode import gerar_bytecode
 from compilador.models.models_bytecode import (
     Constante,
     Referencia,
@@ -17,6 +13,7 @@ from compilador.models.models_bytecode import (
     RIPrint,
     RIRotulo,
 )
+from vm.carregador import carregar_bytecode
 
 S0 = Referencia("s0", "int")
 T1 = Referencia("t1", "int")
@@ -24,14 +21,14 @@ T2 = Referencia("t2", "int")
 
 
 def ops(bc):
-    return [(i["op"], i.get("arg")) for i in bc["instrucoes"]]
+    return [(i["op"], i.get("arg")) for i in bc["instructions"]]
 
 
 def test_programa_vazio_tem_so_halt():
     bc = gerar_bytecode([])
     assert ops(bc) == [("HALT", None)]
     assert bc["memory_types"] == []
-    assert bc["source_map"] == [None]
+    assert bc["source_map"] == {}
 
 
 def test_exemplo_do_enunciado():
@@ -56,8 +53,8 @@ def test_exemplo_do_enunciado():
 
 def test_campos_obrigatorios():
     bc = gerar_bytecode([RIPrint(Constante(1), 1, 1)])
-    assert set(bc) == {"versao", "instrucoes", "memory_types", "source_map"}
-    assert len(bc["source_map"]) == len(bc["instrucoes"])
+    assert set(bc) == {"version", "instructions", "memory_types", "source_map"}
+    assert bc["version"] == 1
 
 
 def test_bool_vira_push_bool():
@@ -164,9 +161,9 @@ def test_mesma_referencia_usa_mesma_posicao():
 
 def test_source_map_guarda_linha_e_coluna():
     bc = gerar_bytecode([RIPrint(Constante(5), 3, 7)])
-    assert bc["source_map"][0] == {"linha": 3, "coluna": 7}
-    assert bc["source_map"][1] == {"linha": 3, "coluna": 7}
-    assert bc["source_map"][2] is None  # HALT
+    assert bc["source_map"]["0"] == {"line": 3, "column": 7}
+    assert bc["source_map"]["1"] == {"line": 3, "column": 7}
+    assert "2" not in bc["source_map"]
 
 
 def test_erro_rotulo_inexistente():

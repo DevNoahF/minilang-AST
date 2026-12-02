@@ -58,13 +58,20 @@ def test_erros_independentes_sem_cascata():
 
 def test_tipos_booleanos_e_condicoes():
     ast, analise = analisar(
-        "bool ativo = true; int x = 1; "
+        "bool ativo; int x; ativo = true; x = 1; "
         "print(ativo AND (x < 3)); "
         "if (ativo) { print(false); } else { print(x); }"
     )
     assert analise.diagnosticos == []
-    assert ast.itens[2].expressao.tipo == "bool"
+    assert ast.itens[4].expressao.tipo == "bool"
     assert len(analise.escopos) == 3
+
+
+def test_diagnostico_tem_formato_legivel():
+    _, analise = analisar("print(y);")
+    assert str(analise.diagnosticos[0]) == (
+        "E_NOME na linha 1, coluna 7: 'y' não declarado neste ponto"
+    )
 
 
 def test_igualdade_e_condicao_invalidas():
