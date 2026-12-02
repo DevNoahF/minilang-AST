@@ -71,6 +71,16 @@ código `E_OPERANDOS` e a posição do operador para seguir o formato do projeto
 Os testes foram atualizados para conferir essas informações nas operações
 aritméticas, relacionais, lógicas e de igualdade.
 
+Na conferência final, corrigimos o reconhecimento de `True` e `False`.
+Essas formas agora são identificadores, e somente `true` e `false` são
+literais booleanos, seguindo a distinção entre maiúsculas e minúsculas.
+
+Também encontramos um problema na saída da VM: ela só era mostrada quando
+o programa terminava sem erro. Com isso, um `print` anterior a uma divisão
+por zero desaparecia. Agora os comandos do terminal mostram cada saída
+durante a execução. A VM ainda devolve a lista de resultados para os testes
+e as evidências.
+
 Na VM, a ordem dos operandos precisa de atenção, principalmente em subtrações
 e divisões. Como o último valor empilhado sai primeiro, a operação precisa
 preservar quem é o operando esquerdo e quem é o direito. Outro cuidado foi
@@ -100,9 +110,14 @@ O teste da saída padrão foi adaptado para conferir o arquivo em
 ampliamos a conferência dos diagnósticos de integração. Eles passaram a
 comparar a fase, a posição e a causa dos erros.
 
-Na última conferência de 01/12/2026, os 261 testes passaram. O exemplo foi
+Na última conferência de 02/12/2026, os 272 testes passaram. O exemplo foi
 recompilado e a VM imprimiu `14`. Os arquivos de programa vazio e bloco vazio
 também foram conferidos: ambos terminam sem saída.
+
+Os casos acrescentados conferem que `True` e `False` podem ser nomes de
+variáveis e que o uso sem declaração gera erro semântico. Também verificam
+que a saída anterior a uma falha é mantida em `exec`, `run` e na VM separada,
+sem executar os comandos que aparecem depois da falha.
 
 Repetimos a suíte em uma cópia limpa dos arquivos de entrega e o resultado
 foi o mesmo. Também executamos a VM em uma pasta com apenas seu pacote e o
@@ -112,16 +127,14 @@ Durante as revisões, o `.bc` de exemplo também precisou ser gerado novamente.
 Ele é usado por um dos testes de integração. Por isso, o README agora inclui
 o comando para prepará-lo antes de rodar a suíte.
 
-## O que ainda precisa ser concluído
+## Conferência da entrega
 
 As evidências já estão em `evidencias.md`, com as etapas de uma única
 compilação válida e a saída da VM. Os exemplos vazios e o bytecode de exemplo
 também foram preparados.
 
-O ajuste de linguagem ainda pendente é o reconhecimento de `True` e `False`.
-O lexer aceita essas duas formas como booleanos, mas o enunciado define
-`true` e `false` e distingue maiúsculas de minúsculas. Passar nos testes
-atuais não cobre essa diferença.
+Os ajustes de maiúsculas nos booleanos e de saída anterior a um erro foram
+concluídos e têm casos de teste para evitar que esses problemas voltem.
 
 Para a entrega, os documentos e bytecodes preparados precisam acompanhar o
 código. Se usarmos o repositório, esses arquivos devem entrar no commit

@@ -12,12 +12,9 @@ def main():
 
     try:
         bytecode = carregar_bytecode(args.arquivo)
-        saida = executar_bytecode(bytecode)
+        executar_bytecode(bytecode, emitir_saida=print)
     except (ErroBytecode, ErroExecucao) as erro:
         parser.exit(1, f"{erro}\n")
-
-    for linha in saida:
-        print(linha)
 
 
 if __name__ == "__main__":

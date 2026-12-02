@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "instructions": [
+    {
+      "op": "PUSH_INT",
+      "arg": 0
+    },
+    {
+      "op": "STORE",
+      "arg": 0
+    },
+    {
+      "op": "PUSH_INT",
+      "arg": 3
+    },
+    {
+      "op": "PUSH_INT",
+      "arg": 4
+    },
+    {
+      "op": "MUL"
+    },
+    {
+      "op": "STORE",
+      "arg": 1
+    },
+    {
+      "op": "PUSH_INT",
+      "arg": 2
+    },
+    {
+      "op": "LOAD",
+      "arg": 1
+    },
+    {
+      "op": "ADD"
+    },
+    {
+      "op": "STORE",
+      "arg": 2
+    },
+    {
+      "op": "LOAD",
+      "arg": 2
+    },
+    {
+      "op": "STORE",
+      "arg": 0
+    },
+    {
+      "op": "LOAD",
+      "arg": 0
+    },
+    {
+      "op": "PRINT"
+    },
+    {
+      "op": "HALT"
+    }
+  ],
+  "memory_types": [
+    "int",
+    "int",
+    "int"
+  ],
+  "source_map": {
+    "0": {
+      "line": 1,
+      "column": 5
+    },
+    "1": {
+      "line": 1,
+      "column": 5
+    },
+    "2": {
+      "line": 2,
+      "column": 11
+    },
+    "3": {
+      "line": 2,
+      "column": 11
+    },
+    "4": {
+      "line": 2,
+      "column": 11
+    },
+    "5": {
+      "line": 2,
+      "column": 11
+    },
+    "6": {
+      "line": 2,
+      "column": 7
+    },
+    "7": {
+      "line": 2,
+      "column": 7
+    },
+    "8": {
+      "line": 2,
+      "column": 7
+    },
+    "9": {
+      "line": 2,
+      "column": 7
+    },
+    "10": {
+      "line": 2,
+      "column": 1
+    },
+    "11": {
+      "line": 2,
+      "column": 1
+    },
+    "12": {
+      "line": 3,
+      "column": 1
+    },
+    "13": {
+      "line": 3,
+      "column": 1
+    }
+  }
+}

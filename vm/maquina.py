@@ -18,7 +18,8 @@ def _formatar_saida(valor, linha, coluna):
     raise ErroExecucao("PRINT exige int ou bool", linha, coluna)
 
 
-def executar_bytecode(bytecode):
+def executar_bytecode(bytecode, emitir_saida=None):
+    """Executa o bytecode e permite mostrar cada saída durante a execução."""
     bytecode = validar_bytecode(bytecode, permitir_opcode_desconhecido=True)
     instrucoes = bytecode["instructions"]
 
@@ -47,7 +48,10 @@ def executar_bytecode(bytecode):
 
         elif opcode == "PRINT":
             valor = pilha.pop(linha, coluna)
-            saida.append(_formatar_saida(valor, linha, coluna))
+            texto = _formatar_saida(valor, linha, coluna)
+            saida.append(texto)
+            if emitir_saida is not None:
+                emitir_saida(texto)
 
         elif opcode == "HALT":
             return saida

@@ -37,13 +37,11 @@ def _executar_bytecode(bytecode):
     from vm.maquina import executar_bytecode
 
     try:
-        saida = executar_bytecode(bytecode)
+        executar_bytecode(bytecode, emitir_saida=print)
     except (ErroBytecode, ErroExecucao) as erro:
         print(erro, file=sys.stderr)
         return 1
 
-    for linha in saida:
-        print(linha)
     return 0
 
 

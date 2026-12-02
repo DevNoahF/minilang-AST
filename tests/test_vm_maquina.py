@@ -17,6 +17,48 @@ def test_executa_push_print_halt():
 
     assert executar_bytecode(bytecode) == ["5"]
 
+def test_emite_saida_e_mantem_lista_de_resultados():
+    bytecode = {
+        "version": 1,
+        "instructions": [
+            {"op": "PUSH_INT", "arg": 5},
+            {"op": "PRINT"},
+            {"op": "PUSH_BOOL", "arg": False},
+            {"op": "PRINT"},
+            {"op": "HALT"},
+        ],
+        "memory_types": [],
+        "source_map": {},
+    }
+    saida = []
+
+    assert executar_bytecode(bytecode, emitir_saida=saida.append) == ["5", "false"]
+    assert saida == ["5", "false"]
+
+
+def test_emite_saida_antes_de_erro():
+    bytecode = {
+        "version": 1,
+        "instructions": [
+            {"op": "PUSH_INT", "arg": 1},
+            {"op": "PRINT"},
+            {"op": "PUSH_INT", "arg": 1},
+            {"op": "PUSH_INT", "arg": 0},
+            {"op": "DIV"},
+            {"op": "HALT"},
+        ],
+        "memory_types": [],
+        "source_map": {"4": {"line": 3, "column": 9}},
+    }
+    saida = []
+
+    with pytest.raises(ErroExecucao, match="divisão por zero") as erro:
+        executar_bytecode(bytecode, emitir_saida=saida.append)
+
+    assert saida == ["1"]
+    assert (erro.value.linha, erro.value.coluna) == (3, 9)
+
+
 def test_executa_soma():
     bytecode = {
         "version": 1,

@@ -1,4 +1,6 @@
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -75,6 +77,10 @@ CASOS = [
     ("print(true AND true);", ["true"]),
     ("print(false OR false);", ["false"]),
     ("int x; bool b; print(x); print(b);", ["0", "false"]),
+    (
+        "bool True; bool False; True = false; False = true; print(True); print(False);",
+        ["false", "true"],
+    ),
     ("", []),
     ("// so comentario\n", []),
     ("{}", []),
@@ -291,6 +297,8 @@ SINTATICOS = [
 
 SEMANTICOS = [
     ("print(y);", [(1, 7, "E_NOME", "'y' não declarado neste ponto")]),
+    ("print(True);", [(1, 7, "E_NOME", "'True' não declarado neste ponto")]),
+    ("print(False);", [(1, 7, "E_NOME", "'False' não declarado neste ponto")]),
     (
         "int x; bool x;",
         [(1, 13, "E_REDECLARACAO", "'x' já declarado em 1:5")],
@@ -448,6 +456,43 @@ def test_divisao_por_zero(tmp_path, capsys, fonte, coluna):
     )
 
 
+@pytest.mark.parametrize("modo", ["exec", "run", "vm"])
+def test_saida_anterior_a_erro_e_preservada(tmp_path, capsys, modo):
+    fonte = salvar(
+        tmp_path,
+        "print(1);\nprint(true);\nprint(1 / 0);\nprint(9);\n",
+    )
+    if modo == "exec":
+        argumentos = ["main.py", "exec", str(fonte)]
+    else:
+        bytecode = tmp_path / "programa.bc"
+        codigo, _, erro = rodar(
+            capsys, "compile", str(fonte), "-o", str(bytecode)
+        )
+        assert codigo == 0
+        assert erro == ""
+        if modo == "run":
+            argumentos = ["main.py", "run", str(bytecode)]
+        else:
+            argumentos = ["-m", "vm", str(bytecode)]
+
+    resultado = subprocess.run(
+        [sys.executable, "-X", "utf8", *argumentos],
+        cwd=RAIZ,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=10,
+    )
+    assert resultado.returncode == 1
+    assert resultado.stdout.splitlines() == ["1", "true"]
+    assert_diagnosticos(
+        resultado.stderr,
+        "de execução",
+        [(3, 9, "divisão por zero")],
+    )
+
+
 @precisa_ri
 def test_compile_e_run_sem_o_fonte(tmp_path, capsys):
     fonte = salvar(tmp_path, "int x;\nx = 2 + 3 * 4;\nprint(x);\n")
@@ -468,8 +513,9 @@ def test_exec_entrega_bytecode_diretamente_a_vm(tmp_path, capsys, monkeypatch):
 
     bytecodes = []
 
-    def executar(bytecode):
+    def executar(bytecode, emitir_saida=None):
         bytecodes.append(bytecode)
+        emitir_saida("direto")
         return ["direto"]
 
     monkeypatch.setattr(vm.maquina, "executar_bytecode", executar)

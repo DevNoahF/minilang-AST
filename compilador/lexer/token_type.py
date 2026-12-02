@@ -53,8 +53,6 @@ KEYWORDS = {
     "bool": TokenType.KW_BOOL,
     "true": TokenType.KW_TRUE,
     "false": TokenType.KW_FALSE,
-    "True": TokenType.KW_TRUE,
-    "False": TokenType.KW_FALSE,
     "AND": TokenType.KW_AND,
     "OR": TokenType.KW_OR,
     "print": TokenType.KW_PRINT,

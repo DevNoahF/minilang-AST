@@ -180,6 +180,8 @@ Ambos podem ser compilados e executados normalmente. Como não têm comandos
   Comparações e igualdades encadeadas no mesmo nível são rejeitadas.
 - `AND` e `OR` trabalham com booleanos e avaliam os dois operandos, sem
   curto-circuito. Os literais previstos no enunciado são `true` e `false`.
+- Maiúsculas e minúsculas são diferentes. `True` e `False` são identificadores
+  e precisam ser declarados antes do uso, como qualquer variável.
 - A precedência, da menor para a maior, é `OR`, `AND`, igualdade, comparação,
   adição/subtração e multiplicação/divisão. Parênteses alteram o agrupamento.
 - `print` escreve um valor por linha. Booleanos saem como `true` ou `false`.
@@ -213,6 +215,11 @@ As operações aritméticas e de ordem exigem `int e int`, as lógicas exigem
 A VM informa erros como divisão por zero, instrução inválida, endereço
 inválido, leitura antes da escrita, tipo incompatível e pilha insuficiente.
 O mapa de origem permite relacionar os erros de execução ao fonte.
+
+Cada `print` é mostrado durante a execução. Por exemplo, em
+`print(1); print(1 / 0);`, o `1` aparece e depois a execução para com o erro
+de divisão por zero. A saída anterior ao erro é preservada nos comandos
+`exec`, `run` e `python -m vm`.
 
 O código de saída é `0` em caso de sucesso, `1` para erros de compilação ou
 da VM e `2` para problemas de uso, leitura do fonte ou gravação do bytecode.
@@ -274,7 +281,7 @@ da execução de um bytecode antigo quando a compilação atual falha.
 
 Para uma saída mais curta, use `python -m pytest -q`. O `pytest.ini` configura
 os imports e usa `.pytest_aula10_tmp/` para os arquivos temporários dos testes.
-Na última verificação de 01/12/2026, com Python 3.14.7 no Windows, os 261 testes
+Na última verificação de 02/12/2026, com Python 3.14.7 no Windows, os 272 testes
 passaram. Esse resultado se refere aos casos implementados na suíte.
 Também rodamos os comandos e a suíte em uma cópia limpa dos arquivos de
 entrega. A VM foi conferida separadamente, usando só o pacote `vm/` e o `.bc`.
@@ -287,6 +294,8 @@ Também há casos inválidos, falhas de execução, uso do `.bc` sem o fonte e
 bloqueio da execução quando a compilação atual falha. Os testes dos
 diagnósticos de integração comparam fase, posição e causa, incluindo os
 tipos exigidos nas mensagens de operandos incompatíveis.
+Os testes também conferem as maiúsculas nos booleanos e a preservação da
+saída anterior a um erro nos três modos de execução.
 
 ## Evidências
 
@@ -419,11 +428,6 @@ dados, `break`, `continue`, operadores unários, otimizações, código nativo
 ou interface gráfica. Esses recursos estão fora do escopo obrigatório.
 Não tratamos overflow de inteiros nem temos limite de passos para laços
 infinitos. O `for` foi mantido como extensão das atividades anteriores.
-
-Na conferência de 01/12/2026, o ajuste de linguagem que ainda ficou pendente foi:
-
-- O lexer aceita `True` e `False` como booleanos. Isso difere da especificação
-  que distingue maiúsculas de minúsculas e precisa ser ajustado.
 
 As evidências, os arquivos de programa vazio e bloco vazio e o bytecode de
 exemplo já foram preparados. A compilação e a execução do exemplo produzem `14`.
