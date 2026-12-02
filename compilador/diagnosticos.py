@@ -1,6 +1,3 @@
-from typing import NoReturn
-
-
 class ExceptionSyntax(SyntaxError):
     def __init__(self, token, expected, line=None, column=None):
         self.token = token
@@ -36,5 +33,3 @@ class ExceptionRepresentacaoIntermediaria(Exception):
 
 class ExceptionBytecode(Exception):
     pass
-
-

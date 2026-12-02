@@ -1,4 +1,4 @@
-from .ast_nodes import (
+from .models.models_ast import (
     Atribuicao, Binaria, Bloco, Booleano, Condicional, Declaracao,
     Enquanto, Inteiro, Para, Programa, Saida, VariavelAST,
 )
@@ -79,13 +79,7 @@ class GeradorRI:
             for item in no.itens:
                 self.item(item)
         elif isinstance(no, Declaracao):
-            destino = self.referencia(no.simbolo)
-            padrao = 0 if destino.tipo == "int" else False
-            linha, coluna = _posicao(no.token)
-            self.instrucoes.append(RICopia(destino, Constante(padrao), linha, coluna))
-            if no.inicializador is not None:
-                origem = self.expressao(no.inicializador)
-                self.instrucoes.append(RICopia(destino, origem, linha, coluna))
+            self.declaracao(no)
         elif isinstance(no, Atribuicao):
             destino = self.referencia(no.simbolo)
             origem = self.expressao(no.expressao)
@@ -96,48 +90,71 @@ class GeradorRI:
             linha, coluna = _posicao(no.token)
             self.instrucoes.append(RIPrint(operando, linha, coluna))
         elif isinstance(no, Condicional):
-            condicao = self.expressao(no.condicao)
-            rotulo_senao = self.novo_rotulo()
-            linha, coluna = _posicao(no.token)
-            self.instrucoes.append(RIIfFalse(condicao, rotulo_senao, linha, coluna))
-            self.item(no.entao)
-            if no.senao is not None:
-                rotulo_fim = self.novo_rotulo()
-                self.instrucoes.append(RIGoto(rotulo_fim, linha, coluna))
-                self.instrucoes.append(RIRotulo(rotulo_senao))
-                self.item(no.senao)
-                self.instrucoes.append(RIRotulo(rotulo_fim))
-            else:
-                self.instrucoes.append(RIRotulo(rotulo_senao))
+            self.condicional(no)
         elif isinstance(no, Enquanto):
-            inicio = self.novo_rotulo()
-            fim = self.novo_rotulo()
-            linha, coluna = _posicao(no.token)
-            self.instrucoes.append(RIRotulo(inicio))
-            condicao = self.expressao(no.condicao)
-            self.instrucoes.append(RIIfFalse(condicao, fim, linha, coluna))
-            self.item(no.corpo)
-            self.instrucoes.append(RIGoto(inicio, linha, coluna))
-            self.instrucoes.append(RIRotulo(fim))
+            self.enquanto(no)
         elif isinstance(no, Para):
-            if no.inicializacao is not None:
-                self.item(no.inicializacao)
-            inicio = self.novo_rotulo()
-            fim = self.novo_rotulo()
-            linha, coluna = _posicao(no.token)
-            self.instrucoes.append(RIRotulo(inicio))
-            if no.condicao is not None:
-                condicao = self.expressao(no.condicao)
-                self.instrucoes.append(RIIfFalse(condicao, fim, linha, coluna))
-            self.item(no.corpo)
-            if no.atualizacao is not None:
-                self.item(no.atualizacao)
-            self.instrucoes.append(RIGoto(inicio, linha, coluna))
-            self.instrucoes.append(RIRotulo(fim))
+            self.para(no)
         else:
             raise ExceptionRepresentacaoIntermediaria(
                 f"Instrução desconhecida: {type(no).__name__}"
             )
+
+    def declaracao(self, no):
+        destino = self.referencia(no.simbolo)
+        padrao = 0 if destino.tipo == "int" else False
+        linha, coluna = _posicao(no.token)
+        self.instrucoes.append(RICopia(destino, Constante(padrao), linha, coluna))
+        if no.inicializador is not None:
+            origem = self.expressao(no.inicializador)
+            self.instrucoes.append(RICopia(destino, origem, linha, coluna))
+
+    def condicional(self, no):
+        condicao = self.expressao(no.condicao)
+        rotulo_senao = self.novo_rotulo()
+        linha, coluna = _posicao(no.token)
+        self.instrucoes.append(RIIfFalse(condicao, rotulo_senao, linha, coluna))
+        self.item(no.entao)
+
+        if no.senao is None:
+            self.instrucoes.append(RIRotulo(rotulo_senao))
+            return
+
+        rotulo_fim = self.novo_rotulo()
+        self.instrucoes.append(RIGoto(rotulo_fim, linha, coluna))
+        self.instrucoes.append(RIRotulo(rotulo_senao))
+        self.item(no.senao)
+        self.instrucoes.append(RIRotulo(rotulo_fim))
+
+    def enquanto(self, no):
+        inicio = self.novo_rotulo()
+        fim = self.novo_rotulo()
+        linha, coluna = _posicao(no.token)
+
+        self.instrucoes.append(RIRotulo(inicio))
+        condicao = self.expressao(no.condicao)
+        self.instrucoes.append(RIIfFalse(condicao, fim, linha, coluna))
+        self.item(no.corpo)
+        self.instrucoes.append(RIGoto(inicio, linha, coluna))
+        self.instrucoes.append(RIRotulo(fim))
+
+    def para(self, no):
+        if no.inicializacao is not None:
+            self.item(no.inicializacao)
+
+        inicio = self.novo_rotulo()
+        fim = self.novo_rotulo()
+        linha, coluna = _posicao(no.token)
+        self.instrucoes.append(RIRotulo(inicio))
+        if no.condicao is not None:
+            condicao = self.expressao(no.condicao)
+            self.instrucoes.append(RIIfFalse(condicao, fim, linha, coluna))
+
+        self.item(no.corpo)
+        if no.atualizacao is not None:
+            self.item(no.atualizacao)
+        self.instrucoes.append(RIGoto(inicio, linha, coluna))
+        self.instrucoes.append(RIRotulo(fim))
 
 
 def gerar_representacao_intermediaria(programa):

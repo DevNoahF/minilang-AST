@@ -1,9 +1,9 @@
-from .diagnostic import (
-    Diagnostic, is_ascii_digit, is_identifier_part, is_identifier_start,
-    is_whitespace,
+from .caracteres import (
+    is_ascii_digit, is_identifier_part, is_identifier_start, is_whitespace,
 )
+from .diagnostic import Diagnostic
 from .token import Token
-from .token_type import KEYWORDS, TokenType
+from .token_type import KEYWORDS, SIMBOLOS_SIMPLES, TokenType
 
 
 class Lexer:
@@ -39,71 +39,57 @@ class Lexer:
             self.line_comment()
             return
 
-        c = self.advance()
+        caractere = self.advance()
 
-        if is_identifier_start(c):
+        if is_identifier_start(caractere):
             self.identifier()
-        elif is_ascii_digit(c):
+        elif is_ascii_digit(caractere):
             self.number()
-        elif c == "/":
+        elif caractere == "/":
             self.add_token(TokenType.SLASH)
-        elif c == "=":
+        elif caractere == "=":
             if self.match("="):
                 self.add_token(TokenType.EQUAL_EQUAL)
             else:
                 self.add_token(TokenType.ASSIGN)
-        elif c == "!":
+        elif caractere == "!":
             if self.match("="):
                 self.add_token(TokenType.BANG_EQUAL)
             else:
-                self.report_invalid_character(c)
-        elif c == "<":
+                self.report_invalid_character(caractere)
+        elif caractere == "<":
             if self.match("="):
                 self.add_token(TokenType.LESS_EQUAL)
             else:
                 self.add_token(TokenType.LESS)
-        elif c == ">":
+        elif caractere == ">":
             if self.match("="):
                 self.add_token(TokenType.GREATER_EQUAL)
             else:
                 self.add_token(TokenType.GREATER)
-        elif c == "+":
-            self.add_token(TokenType.PLUS)
-        elif c == "-":
-            self.add_token(TokenType.MINUS)
-        elif c == "*":
-            self.add_token(TokenType.STAR)
-        elif c == "(":
-            self.add_token(TokenType.LPAREN)
-        elif c == ")":
-            self.add_token(TokenType.RPAREN)
-        elif c == ";":
-            self.add_token(TokenType.SEMICOLON)
-        elif c == "{":
-            self.add_token(TokenType.LBRACE)
-        elif c == "}":
-            self.add_token(TokenType.RBRACE)
-        elif is_whitespace(c):
+        elif caractere in SIMBOLOS_SIMPLES:
+            self.add_token(SIMBOLOS_SIMPLES[caractere])
+        elif is_whitespace(caractere):
             while is_whitespace(self.peek()):
                 self.advance()
         else:
-            self.report_invalid_character(c)
+            self.report_invalid_character(caractere)
 
 
     def at_end(self):
         return self.current >= len(self.source)
 
     def advance(self):
-        c = self.source[self.current]
+        caractere = self.source[self.current]
         self.current += 1
 
-        if c == "\r" or c == "\n":
+        if caractere in ("\r", "\n"):
             self.line += 1
             self.column = 1
         else:
             self.column += 1
 
-        return c
+        return caractere
 
     def peek(self):
         if self.at_end():

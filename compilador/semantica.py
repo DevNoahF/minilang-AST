@@ -1,22 +1,23 @@
 """Análise de nomes, escopos e tipos da MiniLang."""
 
-from dataclasses import dataclass, field
-
-from .ast_nodes import (
+from .models.models_ast import (
     Atribuicao, Binaria, Bloco, Booleano, Condicional, Declaracao,
     Enquanto, Inteiro, Para, Programa, Saida, VariavelAST,
 )
 from .models.models_semantica import Diagnostico, Escopo, Simbolo
+from .regras_tipos import tipo_resultado, tipos_esperados
 
 
 ERRO = "ERRO"
 
+
 class AnalisadorSemantico:
     def __init__(self):
-        global_ = Escopo(0)
-        self.escopos = [global_]
-        self.atual = global_
+        escopo_global = Escopo(0)
+        self.escopos = [escopo_global]
+        self.atual = escopo_global
         self.diagnosticos = []
+        self.proximo_simbolo = 0
 
     def analisar(self, programa):
         self.visitar(programa)
@@ -49,40 +50,11 @@ class AnalisadorSemantico:
             for item in no.itens:
                 self.visitar(item)
         elif isinstance(no, Bloco):
-            self.abrir_escopo()
-            for item in no.itens:
-                self.visitar(item)
-            self.fechar_escopo()
+            self.analisar_bloco(no)
         elif isinstance(no, Declaracao):
-            anterior = self.atual.simbolos.get(no.nome)
-            if anterior is not None:
-                self.erro(
-                    "E_REDECLARACAO",
-                    f"'{no.nome}' já declarado em {anterior.token.line}:{anterior.token.column}",
-                    no.token,
-                )
-            else:
-                simbolo = Simbolo(
-                    f"s{sum(len(e.simbolos) for e in self.escopos)}",
-                    no.nome, no.tipo, self.atual.id, no.token,
-                )
-                self.atual.simbolos[no.nome] = simbolo
-                no.simbolo = simbolo
-            if no.inicializador is not None:
-                tipo = self.tipo_expr(no.inicializador)
-                if anterior is None and tipo != ERRO and tipo != no.tipo:
-                    self.erro(
-                        "E_ATRIBUICAO",
-                        f"'{no.nome}' é {no.tipo}, mas a expressão é {tipo}", no.token,
-                    )
+            self.analisar_declaracao(no)
         elif isinstance(no, Atribuicao):
-            no.simbolo = self.resolver(no.nome, no.token)
-            tipo = self.tipo_expr(no.expressao)
-            if no.simbolo is not None and tipo != ERRO and tipo != no.simbolo.tipo:
-                self.erro(
-                    "E_ATRIBUICAO",
-                    f"'{no.nome}' é {no.simbolo.tipo}, mas a expressão é {tipo}", no.token,
-                )
+            self.analisar_atribuicao(no)
         elif isinstance(no, Saida):
             self.tipo_expr(no.expressao)
         elif isinstance(no, Condicional):
@@ -94,17 +66,59 @@ class AnalisadorSemantico:
             self.verificar_condicao(no.condicao, no.token)
             self.visitar(no.corpo)
         elif isinstance(no, Para):
-            self.abrir_escopo()
-            if no.inicializacao is not None:
-                self.visitar(no.inicializacao)
-            if no.condicao is not None:
-                self.verificar_condicao(no.condicao, no.token)
-            if no.atualizacao is not None:
-                self.visitar(no.atualizacao)
-            self.visitar(no.corpo)
-            self.fechar_escopo()
+            self.analisar_para(no)
         else:
             raise TypeError(f"Nó desconhecido: {type(no).__name__}")
+
+    def analisar_bloco(self, no):
+        self.abrir_escopo()
+        for item in no.itens:
+            self.visitar(item)
+        self.fechar_escopo()
+
+    def analisar_declaracao(self, no):
+        anterior = self.atual.simbolos.get(no.nome)
+        if anterior is not None:
+            self.erro(
+                "E_REDECLARACAO",
+                f"'{no.nome}' já declarado em {anterior.token.line}:{anterior.token.column}",
+                no.token,
+            )
+        else:
+            simbolo = Simbolo(
+                f"s{self.proximo_simbolo}", no.nome, no.tipo, self.atual.id, no.token,
+            )
+            self.proximo_simbolo += 1
+            self.atual.simbolos[no.nome] = simbolo
+            no.simbolo = simbolo
+
+        if no.inicializador is not None:
+            tipo = self.tipo_expr(no.inicializador)
+            if anterior is None and tipo != ERRO and tipo != no.tipo:
+                self.erro(
+                    "E_ATRIBUICAO",
+                    f"'{no.nome}' é {no.tipo}, mas a expressão é {tipo}", no.token,
+                )
+
+    def analisar_atribuicao(self, no):
+        no.simbolo = self.resolver(no.nome, no.token)
+        tipo = self.tipo_expr(no.expressao)
+        if no.simbolo is not None and tipo != ERRO and tipo != no.simbolo.tipo:
+            self.erro(
+                "E_ATRIBUICAO",
+                f"'{no.nome}' é {no.simbolo.tipo}, mas a expressão é {tipo}", no.token,
+            )
+
+    def analisar_para(self, no):
+        self.abrir_escopo()
+        if no.inicializacao is not None:
+            self.visitar(no.inicializacao)
+        if no.condicao is not None:
+            self.verificar_condicao(no.condicao, no.token)
+        if no.atualizacao is not None:
+            self.visitar(no.atualizacao)
+        self.visitar(no.corpo)
+        self.fechar_escopo()
 
     def verificar_condicao(self, expressao, token):
         tipo = self.tipo_expr(expressao)
@@ -118,36 +132,33 @@ class AnalisadorSemantico:
             no.tipo = "bool"
         elif isinstance(no, VariavelAST):
             no.simbolo = self.resolver(no.nome, no.token)
-            no.tipo = no.simbolo.tipo if no.simbolo is not None else ERRO
-        elif isinstance(no, Binaria):
-            esquerda = self.tipo_expr(no.esquerda)
-            direita = self.tipo_expr(no.direita)
-            if ERRO in (esquerda, direita):
+            if no.simbolo is None:
                 no.tipo = ERRO
-            elif no.operador in ("+", "-", "*", "/") and (esquerda, direita) == ("int", "int"):
-                no.tipo = "int"
-            elif no.operador in ("<", "<=", ">", ">=") and (esquerda, direita) == ("int", "int"):
-                no.tipo = "bool"
-            elif no.operador in ("==", "!=") and esquerda == direita:
-                no.tipo = "bool"
-            elif no.operador in ("AND", "OR") and (esquerda, direita) == ("bool", "bool"):
-                no.tipo = "bool"
             else:
-                no.tipo = ERRO
-                if no.operador in ("+", "-", "*", "/", "<", "<=", ">", ">="):
-                    esperado = "int e int"
-                elif no.operador in ("AND", "OR"):
-                    esperado = "bool e bool"
-                else:
-                    esperado = "int e int ou bool e bool"
-                self.erro(
-                    "E_OPERANDOS",
-                    f"operador '{no.operador}' exige {esperado}, "
-                    f"mas recebeu {esquerda} e {direita}", no.token,
-                )
+                no.tipo = no.simbolo.tipo
+        elif isinstance(no, Binaria):
+            no.tipo = self.analisar_binaria(no)
         else:
             raise TypeError(f"Expressão desconhecida: {type(no).__name__}")
         return no.tipo
+
+    def analisar_binaria(self, no):
+        esquerda = self.tipo_expr(no.esquerda)
+        direita = self.tipo_expr(no.direita)
+        if ERRO in (esquerda, direita):
+            return ERRO
+
+        resultado = tipo_resultado(no.operador, esquerda, direita)
+        if resultado is not None:
+            return resultado
+
+        esperado = tipos_esperados(no.operador)
+        self.erro(
+            "E_OPERANDOS",
+            f"operador '{no.operador}' exige {esperado}, "
+            f"mas recebeu {esquerda} e {direita}", no.token,
+        )
+        return ERRO
 
 
 def formatar_tabelas(escopos):

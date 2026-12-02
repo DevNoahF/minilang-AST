@@ -35,6 +35,19 @@ class TokenType:
     RBRACE = "RBRACE"
     EOF = "EOF"
 
+
+SIMBOLOS_SIMPLES = {
+    "+": TokenType.PLUS,
+    "-": TokenType.MINUS,
+    "*": TokenType.STAR,
+    "(": TokenType.LPAREN,
+    ")": TokenType.RPAREN,
+    ";": TokenType.SEMICOLON,
+    "{": TokenType.LBRACE,
+    "}": TokenType.RBRACE,
+}
+
+
 KEYWORDS = {
     "int": TokenType.KW_INT,
     "bool": TokenType.KW_BOOL,
