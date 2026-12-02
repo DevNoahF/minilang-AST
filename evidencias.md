@@ -1,35 +1,46 @@
-EVIDÊNCIAS TEXTUAIS - TRABALHO FINAL MINILANG
+# Evidências da compilação MiniLang
 
-Programa: examples/programa.min
-Bytecode salvo: examples/programa.bc
-Os registros abaixo foram gerados em uma única compilação válida.
-A VM carregou e executou o arquivo .bc salvo por essa mesma compilação.
+Registros obtidos de uma única compilação válida; a VM carregou o bytecode salvo por essa compilação.
 
-=== FONTE ===
+| Etapa | Arquivo ou resultado |
+| --- | --- |
+| Fonte | [`examples/programa.min`](./examples/programa.min) |
+| Bytecode | [`generated_bytecodes/programa.bc`](./generated_bytecodes/programa.bc) |
+| Saída da VM | `14` |
+
+## Programa-fonte
+
+```min
 int x;
 x = 2 + 3 * 4;
 print(x);
+```
 
-=== TOKENS ===
-Token(KW_INT, 'int', 1:1)
-Token(IDENT, 'x', 1:5)
-Token(SEMICOLON, ';', 1:6)
-Token(IDENT, 'x', 2:1)
-Token(ASSIGN, '=', 2:3)
-Token(INT_LITERAL, '2', 2:5)
-Token(PLUS, '+', 2:7)
-Token(INT_LITERAL, '3', 2:9)
-Token(STAR, '*', 2:11)
-Token(INT_LITERAL, '4', 2:13)
-Token(SEMICOLON, ';', 2:14)
-Token(KW_PRINT, 'print', 3:1)
-Token(LPAREN, '(', 3:6)
-Token(IDENT, 'x', 3:7)
-Token(RPAREN, ')', 3:8)
-Token(SEMICOLON, ';', 3:9)
-Token(EOF, '', 4:1)
+## Tokens
 
-=== AST ===
+| Tipo | Lexema | Linha | Coluna |
+| --- | --- | ---: | ---: |
+| `KW_INT` | `int` | 1 | 1 |
+| `IDENT` | `x` | 1 | 5 |
+| `SEMICOLON` | `;` | 1 | 6 |
+| `IDENT` | `x` | 2 | 1 |
+| `ASSIGN` | `=` | 2 | 3 |
+| `INT_LITERAL` | `2` | 2 | 5 |
+| `PLUS` | `+` | 2 | 7 |
+| `INT_LITERAL` | `3` | 2 | 9 |
+| `STAR` | `*` | 2 | 11 |
+| `INT_LITERAL` | `4` | 2 | 13 |
+| `SEMICOLON` | `;` | 2 | 14 |
+| `KW_PRINT` | `print` | 3 | 1 |
+| `LPAREN` | `(` | 3 | 6 |
+| `IDENT` | `x` | 3 | 7 |
+| `RPAREN` | `)` | 3 | 8 |
+| `SEMICOLON` | `;` | 3 | 9 |
+| `EOF` | `—` | 4 | 1 |
+
+## AST
+
+```text
 Programa
   Declaracao(x)
   Atribuicao(x)
@@ -40,8 +51,11 @@ Programa
         D: Inteiro(4)
   Saida
     VariavelAST(x)
+```
 
-=== AST ANOTADA ===
+## AST anotada
+
+```text
 Programa
   Declaracao(x): int -> s0
   Atribuicao(x) -> s0
@@ -52,22 +66,31 @@ Programa
         D: Inteiro(4): int
   Saida
     VariavelAST(x) -> s0: int
+```
 
-=== SÍMBOLOS E TIPOS ===
-Escopo 0 (global)
-  s0  x  int  1:5
+## Símbolos e tipos
 
-=== DIAGNÓSTICOS DE COMPILAÇÃO ===
-Nenhum erro léxico, sintático ou semântico.
+| ID | Nome | Tipo | Escopo | Declaração |
+| --- | --- | --- | --- | --- |
+| `s0` | `x` | `int` | Global | 1:5 |
 
-=== REPRESENTAÇÃO INTERMEDIÁRIA ===
+## Diagnósticos
+
+✅ Nenhum erro léxico, sintático ou semântico.
+
+## Representação intermediária
+
+```text
 s0 = 0
 t1 = 3 * 4
 t2 = 2 + t1
 s0 = t2
 PRINT s0
+```
 
-=== BYTECODE - LISTAGEM ===
+## Bytecode
+
+```text
 0000  PUSH_INT 0
 0001  STORE 0
 0002  PUSH_INT 3
@@ -83,8 +106,12 @@ PRINT s0
 0012  LOAD 0
 0013  PRINT
 0014  HALT
+```
 
-=== BYTECODE - ARQUIVO JSON ===
+<details>
+<summary>Bytecode serializado em JSON</summary>
+
+```json
 {
   "version": 1,
   "instructions": [
@@ -209,6 +236,12 @@ PRINT s0
     }
   }
 }
+```
 
-=== SAÍDA DA VM ===
+</details>
+
+## Saída da VM
+
+```text
 14
+```

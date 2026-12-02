@@ -65,27 +65,24 @@ configurar caminhos específicos do computador dos integrantes.
 ### Compilar e salvar o bytecode
 
 ```text
-python main.py compile examples/programa.min -o examples/programa.bc
+python main.py compile examples/programa.min
 ```
 
-Com `-o`, escolhemos onde salvar o bytecode. Sem essa opção, o compilador
-usa o nome do fonte com a extensão `.bc` e salva na pasta `generated_bytecodes/`,
-dentro da pasta do projeto. Por exemplo:
+Sem `-o`, o compilador salva o bytecode em `generated_bytecodes/` usando o nome
+do fonte. Para escolher outro caminho, use `-o`. A pasta padrão é criada
+automaticamente. Para executar o arquivo gerado:
 
 ```text
-python main.py compile examples/programa.min
 python -m vm generated_bytecodes/programa.bc
 ```
 
-A pasta de destino é criada automaticamente, inclusive quando usamos `-o`.
-Um caminho relativo passado em `-o` parte da pasta atual do terminal.
-A compilação não inicia a VM. Os comandos a seguir usam o caminho explícito
-`examples/programa.bc`, escolhido no primeiro exemplo de compilação.
+Um caminho relativo passado em `-o` parte da pasta atual do terminal. A
+compilação não inicia a VM.
 
 ### Executar o bytecode separadamente
 
 ```text
-python -m vm examples/programa.bc
+python -m vm generated_bytecodes/programa.bc
 ```
 
 Esse comando usa diretamente o pacote da VM. Ela precisa do `.bc`, mas não
@@ -93,7 +90,7 @@ precisa do fonte, da AST ou do pacote `compilador/`.
 Também existe o atalho pelo programa principal:
 
 ```text
-python main.py run examples/programa.bc
+python main.py run generated_bytecodes/programa.bc
 ```
 
 ### Compilar e executar de uma vez
@@ -247,57 +244,99 @@ programas vazios e identificadores com prefixos de palavras reservadas.
 Também há casos inválidos, falhas de execução, uso do `.bc` sem o fonte e
 bloqueio da execução quando a compilação atual falha.
 
-## Como registrar as evidências
+## Evidências
 
-Para consultar as etapas no terminal, basta usar `inspect`. Para a entrega,
-o enunciado pede que os registros sejam da mesma compilação válida. O bloco
-abaixo pode ser colado no PowerShell, dentro da pasta do projeto. Ele compila
-uma vez, salva o `.bc`, carrega esse mesmo arquivo na VM e grava os registros
-em `evidencias.txt`.
+O relatório formatado está em [`evidencias.md`](./evidencias.md). Ele reúne o
+fonte, tokens, AST, símbolos, RI, bytecode e saída da VM da mesma compilação.
+Para refazer o registro, cole o bloco abaixo no PowerShell, na pasta do
+projeto. O script salva e executa o mesmo arquivo em `generated_bytecodes/`.
 
 ```powershell
 @'
 import json
-from contextlib import redirect_stdout
 from pathlib import Path
 from main import _frontend, _gerar
 from compilador.ast_nodes import formatar_ast
-from compilador.semantica import formatar_tabelas
 from compilador.representacao_intermediaria import formatar_representacao_intermediaria
-from compilador.bytecode_io import salvar_bytecode
+from compilador.bytecode_io import formatar_bytecode, salvar_bytecode
 from vm.carregador import carregar_bytecode
 from vm.maquina import executar_bytecode
 
 fonte = Path("examples/programa.min").read_text(encoding="utf-8")
 tokens, ast, analise = _frontend(fonte)
 if analise is None or analise.diagnosticos:
-    raise SystemExit("Use um programa sem erros para gerar as evidencias.")
+    raise SystemExit("Use um programa sem erros para gerar as evidências.")
 resultado = _gerar(ast)
 if resultado is None:
-    raise SystemExit("Nao foi possivel gerar o bytecode.")
+    raise SystemExit("Não foi possível gerar o bytecode.")
 ri, bytecode = resultado
-salvar_bytecode(bytecode, "examples/programa.bc")
+bytecode_path = Path("generated_bytecodes/programa.bc")
+bytecode_path.parent.mkdir(parents=True, exist_ok=True)
+salvar_bytecode(bytecode, str(bytecode_path))
+saida_vm = executar_bytecode(carregar_bytecode(str(bytecode_path)))
 
-with open("evidencias.txt", "w", encoding="utf-8") as arquivo:
-    with redirect_stdout(arquivo):
-        print("=== FONTE ===\n" + fonte)
-        print("=== TOKENS ===")
-        print("\n".join(str(token) for token in tokens))
-        print("=== AST ===\n" + formatar_ast(ast))
-        print("=== AST ANOTADA ===\n" + formatar_ast(ast, anotada=True))
-        print("=== SIMBOLOS E TIPOS ===\n" + formatar_tabelas(analise.escopos))
-        print("=== RI ===\n" + formatar_representacao_intermediaria(ri))
-        print("=== BYTECODE ===\n" + json.dumps(bytecode, indent=2))
-        print("=== SAIDA DA VM ===")
-        for linha in executar_bytecode(carregar_bytecode("examples/programa.bc")):
-            print(linha)
-print("Evidencias gravadas em evidencias.txt")
+def secao(titulo, conteudo, linguagem="text"):
+    return f"## {titulo}\n\n```{linguagem}\n{conteudo.rstrip()}\n```"
+
+tokens_md = [
+    "| Tipo | Lexema | Linha | Coluna |",
+    "| --- | --- | ---: | ---: |",
+]
+for token in tokens:
+    lexema = token.lexeme if token.lexeme else "—"
+    tokens_md.append(
+        f"| `{token.type}` | `{lexema}` | {token.line} | {token.column} |"
+    )
+
+simbolos_md = [
+    "| ID | Nome | Tipo | Escopo | Declaração |",
+    "| --- | --- | --- | --- | --- |",
+]
+for escopo in analise.escopos:
+    descricao = "Global" if escopo.pai is None else f"Bloco {escopo.id}"
+    for simbolo in escopo.simbolos.values():
+        simbolos_md.append(
+            f"| `{simbolo.id}` | `{simbolo.nome}` | `{simbolo.tipo}` | "
+            f"{descricao} | {simbolo.token.line}:{simbolo.token.column} |"
+        )
+
+secoes = [
+    secao("Programa-fonte", fonte, "min"),
+    "## Tokens\n\n" + "\n".join(tokens_md),
+    secao("AST", formatar_ast(ast)),
+    secao("AST anotada", formatar_ast(ast, anotada=True)),
+    "## Símbolos e tipos\n\n" + "\n".join(simbolos_md),
+    "## Diagnósticos\n\n✅ Nenhum erro léxico, sintático ou semântico.",
+    secao("Representação intermediária", formatar_representacao_intermediaria(ri)),
+    secao("Bytecode", formatar_bytecode(bytecode)),
+]
+json_bytecode = json.dumps(bytecode, indent=2, ensure_ascii=False)
+secoes.append(
+    "<details>\n<summary>Bytecode serializado em JSON</summary>\n\n"
+    f"```json\n{json_bytecode}\n```\n\n</details>"
+)
+secoes.append(secao("Saída da VM", "\n".join(saida_vm)))
+
+cabecalho = [
+    "# Evidências da compilação MiniLang",
+    "",
+    "Registros obtidos de uma única compilação válida; a VM carregou o "
+    "bytecode salvo por essa compilação.",
+    "",
+    "| Etapa | Arquivo ou resultado |",
+    "| --- | --- |",
+    "| Fonte | [`examples/programa.min`](./examples/programa.min) |",
+    "| Bytecode | [`generated_bytecodes/programa.bc`](./generated_bytecodes/programa.bc) |",
+    "| Saída da VM | " + ", ".join(f"`{linha}`" for linha in saida_vm) + " |",
+]
+documento = "\n".join(cabecalho) + "\n\n" + "\n\n".join(secoes) + "\n"
+Path("evidencias.md").write_text(documento, encoding="utf-8")
+print("Evidências gravadas em evidencias.md")
 '@ | python -X utf8 -
 ```
 
-Esse procedimento atualiza `examples/programa.bc`. O arquivo de evidências
-precisa ser gerado e incluído na entrega; a presença deste comando no README
-não substitui o arquivo.
+O arquivo `evidencias.md` deve ser incluído na entrega. A presença do script
+acima no README não substitui o relatório.
 
 ## Contribuições individuais
 
