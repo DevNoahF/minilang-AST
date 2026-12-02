@@ -55,7 +55,7 @@ configurar caminhos específicos do computador dos integrantes.
 | `compilador/gerador_bytecode.py` | Traduz a RI e resolve os saltos. |
 | `compilador/bytecode_io.py` | Salva o JSON e formata a listagem do bytecode. |
 | `vm/` | Carrega, valida e executa o bytecode. |
-| `examples/` | Guarda os programas de exemplo e um arquivo `.bc`. |
+| `examples/` | Guarda programas MiniLang de exemplo, inclusive os casos vazios, e um `.bc`. |
 | `generated_bytecodes/` | É criada ao compilar sem `-o` e guarda os bytecodes gerados por padrão. |
 | `tests/` | Contém os testes automatizados. |
 | `RETROSPECTIVA.md` | Registra as decisões, dificuldades e melhorias. |
@@ -143,6 +143,14 @@ imprimir `14`. A multiplicação é feita antes da adição.
 Os outros exemplos são `aula10.min`, com erros semânticos intencionais,
 `erro_sintatico.min`, com uma expressão incompleta, e `controle_fluxo.min`,
 com estruturas de controle, incluindo a extensão `for`.
+
+Também há arquivos para os casos vazios exigidos no trabalho:
+
+- `examples/programa_vazio.min`: arquivo sem instruções.
+- `examples/bloco_vazio.min`: programa que contém somente um bloco vazio.
+
+Ambos podem ser compilados e executados normalmente. Como não têm comandos
+`print`, a saída esperada é vazia.
 
 ## Regras da linguagem
 
@@ -338,10 +346,6 @@ Na revisão de 01/12/2026, ainda ficaram estes pontos para a entrega:
 
 - O lexer aceita `True` e `False` como booleanos. Isso difere da especificação
   que distingue maiúsculas de minúsculas e precisa ser ajustado.
-- O `.bc` de exemplo salvo imprime `5`, enquanto o fonte atual produz `14`.
-  É necessário gerá-lo novamente antes de entregar ou seguir o exemplo acima.
-- Faltam arquivos `.min` próprios para programa vazio e bloco vazio,
-  embora esses casos já estejam nos testes.
 - É necessário gerar as evidências e montar o pacote final com os arquivos
   atuais. O `.rar` que estava ao lado da pasta do projeto é de uma versão antiga.
 
