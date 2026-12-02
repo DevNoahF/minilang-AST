@@ -248,6 +248,29 @@ def test_programa_valido(tmp_path, capsys, fonte, esperado):
     assert saida.splitlines() == esperado
 
 
+@precisa_ri
+@pytest.mark.parametrize(
+    "nome_arquivo",
+    ["programa_vazio.min", "bloco_vazio.min"],
+)
+def test_arquivos_vazios_entregues_compilam_e_executam(
+    tmp_path, capsys, nome_arquivo
+):
+    fonte = RAIZ / "examples" / nome_arquivo
+    bytecode = tmp_path / f"{fonte.stem}.bc"
+
+    codigo, _, erro = rodar(
+        capsys, "compile", str(fonte), "-o", str(bytecode)
+    )
+    assert codigo == 0
+    assert erro == ""
+
+    codigo, saida, erro = rodar(capsys, "run", str(bytecode))
+    assert codigo == 0
+    assert saida == ""
+    assert erro == ""
+
+
 SINTATICOS = [
     (
         "print(2 + );", 1, 11,
