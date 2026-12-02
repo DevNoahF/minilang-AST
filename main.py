@@ -2,83 +2,20 @@ import argparse
 import sys
 from pathlib import Path
 
-from compilador import Lexer, Parser
 from compilador.ast_nodes import formatar_ast
-from compilador.diagnosticos import ExceptionSyntax
-from compilador.semantica import AnalisadorSemantico, formatar_tabelas
+from compilador.compilacao import analisar_fonte, compilar, gerar_codigo
+from compilador.semantica import formatar_tabelas
 
 COMANDOS = ("compile", "run", "exec", "inspect")
 DIRETORIO_BYTECODE = Path(__file__).resolve().parent / "generated_bytecodes"
 
 
-
-
 def _ler_arquivo(caminho):
     try:
         return Path(caminho).read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as error:
-        print(f"Erro ao ler arquivo: {error}", file=sys.stderr)
+    except (OSError, UnicodeError) as erro:
+        print(f"Erro ao ler arquivo: {erro}", file=sys.stderr)
         return None
-
-
-def _frontend(source):
-    """Lexer + parser + semantica.
-
-    Devolve (tokens, ast, analise). Em erro lexico ou sintatico, ast e
-    analise ficam None (e a mensagem ja foi impressa em stderr).
-    Erros semanticos ficam em analise.diagnosticos.
-    """
-    tokens, diagnostics = Lexer(source).scan_tokens()
-    if diagnostics:
-        for diagnostic in diagnostics:
-            print(
-                f"Erro lexico na linha {diagnostic.line}, "
-                f"coluna {diagnostic.column}: {diagnostic.message}",
-                file=sys.stderr,
-            )
-        return tokens, None, None
-
-    try:
-        ast = Parser(tokens).programa()
-    except ExceptionSyntax as error:
-        print(error, file=sys.stderr)
-        return tokens, None, None
-
-    analise = AnalisadorSemantico().analisar(ast)
-    return tokens, ast, analise
-
-
-def _gerar(ast):
-    """AST anotada -> (RI, bytecode). Devolve None se o bytecode falhar."""
-   
-    from compilador.gerador_bytecode import ExceptionBytecode, gerar_bytecode
-    from compilador.diagnosticos import ExceptionRepresentacaoIntermediaria
-    from compilador.representacao_intermediaria import (
-        gerar_representacao_intermediaria,
-    )
-
-    try:
-        ri = gerar_representacao_intermediaria(ast)
-        bytecode = gerar_bytecode(ri)
-    except (ExceptionRepresentacaoIntermediaria, ExceptionBytecode) as error:
-        print(error, file=sys.stderr)
-        return None
-    return ri, bytecode
-
-
-def _compilar(source):
-    """Pipeline completo ate o bytecode. Devolve (ri, bytecode) ou None.
-
-    So gera RI/bytecode se nao houver erro lexico, sintatico ou semantico.
-    """
-    _, ast, analise = _frontend(source)
-    if analise is None:
-        return None
-    if analise.diagnosticos:
-        for diagnostico in analise.diagnosticos:
-            print(diagnostico, file=sys.stderr)
-        return None
-    return _gerar(ast)
 
 
 def _executar_bc(caminho):
@@ -110,8 +47,8 @@ def _executar_bytecode(bytecode):
     return 0
 
 
-def run(source):
-    _, ast, analise = _frontend(source)
+def run(fonte):
+    _, ast, analise = analisar_fonte(fonte)
     if analise is None:
         return 1
 
@@ -129,26 +66,25 @@ def run(source):
 
 
 def _cmd_compile(args):
-    source = _ler_arquivo(args.arquivo)
-    if source is None:
+    fonte = _ler_arquivo(args.arquivo)
+    if fonte is None:
         return 2
-    resultado = _compilar(source)
+    resultado = compilar(fonte)
     if resultado is None:
         return 1
     _, bytecode = resultado
 
     from compilador.bytecode_io import salvar_bytecode
 
-    saida = (
-        Path(args.saida)
-        if args.saida
-        else DIRETORIO_BYTECODE / f"{Path(args.arquivo).stem}.bc"
-    )
+    if args.saida:
+        saida = Path(args.saida)
+    else:
+        saida = DIRETORIO_BYTECODE / f"{Path(args.arquivo).stem}.bc"
     try:
         saida.parent.mkdir(parents=True, exist_ok=True)
         salvar_bytecode(bytecode, str(saida))
-    except OSError as error:
-        print(f"Erro ao salvar bytecode: {error}", file=sys.stderr)
+    except OSError as erro:
+        print(f"Erro ao salvar bytecode: {erro}", file=sys.stderr)
         return 2
     print(f"Bytecode gerado em {saida}")
     return 0
@@ -159,10 +95,10 @@ def _cmd_run(args):
 
 
 def _cmd_exec(args):
-    source = _ler_arquivo(args.arquivo)
-    if source is None:
+    fonte = _ler_arquivo(args.arquivo)
+    if fonte is None:
         return 2
-    resultado = _compilar(source)
+    resultado = compilar(fonte)
     if resultado is None:
         return 1
     _, bytecode = resultado
@@ -170,27 +106,28 @@ def _cmd_exec(args):
     return _executar_bytecode(bytecode)
 
 
+def _mostrar_secao(titulo, texto):
+    print(f"=== {titulo} ===")
+    print(texto)
+    print()
+
+
 def _cmd_inspect(args):
-    source = _ler_arquivo(args.arquivo)
-    if source is None:
+    fonte = _ler_arquivo(args.arquivo)
+    if fonte is None:
         return 2
 
     tudo = not (args.tokens or args.ast or args.symbols or args.ri or args.bc)
-    tokens, ast, analise = _frontend(source)
+    tokens, ast, analise = analisar_fonte(fonte)
     if analise is None:
         return 1
 
-    def secao(titulo, texto):
-        print(f"=== {titulo} ===")
-        print(texto)
-        print()
-
     if tudo or args.tokens:
-        secao("TOKENS", "\n".join(str(token) for token in tokens))
+        _mostrar_secao("TOKENS", "\n".join(str(token) for token in tokens))
     if tudo or args.ast:
-        secao("AST ANOTADA", formatar_ast(ast, anotada=True))
+        _mostrar_secao("AST ANOTADA", formatar_ast(ast, anotada=True))
     if tudo or args.symbols:
-        secao("SÍMBOLOS E TIPOS", formatar_tabelas(analise.escopos))
+        _mostrar_secao("SÍMBOLOS E TIPOS", formatar_tabelas(analise.escopos))
 
     if analise.diagnosticos:
         for diagnostico in analise.diagnosticos:
@@ -198,7 +135,7 @@ def _cmd_inspect(args):
         return 1
 
     if tudo or args.ri or args.bc:
-        resultado = _gerar(ast)
+        resultado = gerar_codigo(ast)
         if resultado is None:
             return 1
         ri, bytecode = resultado
@@ -209,41 +146,44 @@ def _cmd_inspect(args):
         )
 
         if tudo or args.ri:
-            secao("REPRESENTAÇÃO INTERMEDIÁRIA", formatar_representacao_intermediaria(ri))
+            _mostrar_secao(
+                "REPRESENTAÇÃO INTERMEDIÁRIA",
+                formatar_representacao_intermediaria(ri),
+            )
         if tudo or args.bc:
-            secao("BYTECODE", formatar_bytecode(bytecode))
+            _mostrar_secao("BYTECODE", formatar_bytecode(bytecode))
     return 0
 
 
 def _montar_parser():
     parser = argparse.ArgumentParser(prog="main.py", description="Compilador MiniLang")
-    sub = parser.add_subparsers(dest="comando", required=True)
+    comandos = parser.add_subparsers(dest="comando", required=True)
 
-    p = sub.add_parser("compile", help="compila um .min e gera o .bc")
-    p.add_argument("arquivo", help="programa .min")
-    p.add_argument(
+    comando = comandos.add_parser("compile", help="compila um .min e gera o .bc")
+    comando.add_argument("arquivo", help="programa .min")
+    comando.add_argument(
         "-o",
         "--saida",
         help="caminho do .bc (padrão: generated_bytecodes/<nome>.bc)",
     )
-    p.set_defaults(func=_cmd_compile)
+    comando.set_defaults(func=_cmd_compile)
 
-    p = sub.add_parser("run", help="executa um .bc na VM")
-    p.add_argument("arquivo", help="arquivo .bc")
-    p.set_defaults(func=_cmd_run)
+    comando = comandos.add_parser("run", help="executa um .bc na VM")
+    comando.add_argument("arquivo", help="arquivo .bc")
+    comando.set_defaults(func=_cmd_run)
 
-    p = sub.add_parser("exec", help="compila e executa um .min")
-    p.add_argument("arquivo", help="programa .min")
-    p.set_defaults(func=_cmd_exec)
+    comando = comandos.add_parser("exec", help="compila e executa um .min")
+    comando.add_argument("arquivo", help="programa .min")
+    comando.set_defaults(func=_cmd_exec)
 
-    p = sub.add_parser("inspect", help="mostra as etapas da compilacao")
-    p.add_argument("arquivo", help="programa .min")
-    p.add_argument("--tokens", action="store_true")
-    p.add_argument("--ast", action="store_true")
-    p.add_argument("--symbols", action="store_true")
-    p.add_argument("--ri", action="store_true")
-    p.add_argument("--bc", action="store_true")
-    p.set_defaults(func=_cmd_inspect)
+    comando = comandos.add_parser("inspect", help="mostra as etapas da compilacao")
+    comando.add_argument("arquivo", help="programa .min")
+    comando.add_argument("--tokens", action="store_true")
+    comando.add_argument("--ast", action="store_true")
+    comando.add_argument("--symbols", action="store_true")
+    comando.add_argument("--ri", action="store_true")
+    comando.add_argument("--bc", action="store_true")
+    comando.set_defaults(func=_cmd_inspect)
     return parser
 
 
@@ -255,7 +195,7 @@ def main(argv):
             return saida.code if isinstance(saida.code, int) else 0
         return args.func(args)
 
-  
+
     if len(argv) != 2:
         print(
             "Uso: python main.py <arquivo.min>\n"
@@ -267,10 +207,10 @@ def main(argv):
             file=sys.stderr,
         )
         return 2
-    source = _ler_arquivo(argv[1])
-    if source is None:
+    fonte = _ler_arquivo(argv[1])
+    if fonte is None:
         return 2
-    return run(source)
+    return run(fonte)
 
 
 if __name__ == "__main__":

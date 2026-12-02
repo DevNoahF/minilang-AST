@@ -36,13 +36,17 @@ class GeradorBytecode:
         self.posicoes = {}
         self.memory_types = []
 
-    def posicao_de(self, ref):
-        if ref.nome not in self.posicoes:
-            self.posicoes[ref.nome] = len(self.memory_types)
-            self.memory_types.append(ref.tipo)
-        elif self.memory_types[self.posicoes[ref.nome]] != ref.tipo:
-            raise ExceptionBytecode(f"{ref.nome} aparece com dois tipos diferentes")
-        return self.posicoes[ref.nome]
+    def posicao_de(self, referencia):
+        if referencia.nome not in self.posicoes:
+            self.posicoes[referencia.nome] = len(self.memory_types)
+            self.memory_types.append(referencia.tipo)
+
+        posicao = self.posicoes[referencia.nome]
+        if self.memory_types[posicao] != referencia.tipo:
+            raise ExceptionBytecode(
+                f"{referencia.nome} aparece com dois tipos diferentes"
+            )
+        return posicao
 
     def emitir(self, opcode, argumento=None, registro=None):
         instrucao = {"op": opcode}
@@ -69,39 +73,43 @@ class GeradorBytecode:
             raise ExceptionBytecode(f"Operando invalido: {type(operando).__name__}")
 
     def primeira_passagem(self, ri):
-        for r in ri:
-            if isinstance(r, RIRotulo):
-                if r.nome in self.rotulos:
-                    raise ExceptionBytecode(f"Rotulo definido duas vezes: {r.nome}")
-                self.rotulos[r.nome] = len(self.instrucoes)
-
-            elif isinstance(r, RICopia):
-                self.empilhar(r.origem, r)
-                self.emitir("STORE", self.posicao_de(r.destino), r)
-
-            elif isinstance(r, RIBinaria):
-                if r.operador not in OPERADORES:
-                    raise ExceptionBytecode(f"Operador desconhecido: {r.operador}")
-                self.empilhar(r.esquerda, r)
-                self.empilhar(r.direita, r)
-                self.emitir(OPERADORES[r.operador], None, r)
-                self.emitir("STORE", self.posicao_de(r.destino), r)
-
-            elif isinstance(r, RIGoto):
-                self.emitir("JMP", r.rotulo, r)
-
-            elif isinstance(r, RIIfFalse):
-                self.empilhar(r.condicao, r)
-                self.emitir("JMP_FALSE", r.rotulo, r)
-
-            elif isinstance(r, RIPrint):
-                self.empilhar(r.operando, r)
-                self.emitir("PRINT", None, r)
-
-            else:
-                raise ExceptionBytecode(f"Registro de RI desconhecido: {type(r).__name__}")
-
+        for registro in ri:
+            self.traduzir(registro)
         self.emitir("HALT")
+
+    def traduzir(self, registro):
+        if isinstance(registro, RIRotulo):
+            if registro.nome in self.rotulos:
+                raise ExceptionBytecode(f"Rotulo definido duas vezes: {registro.nome}")
+            self.rotulos[registro.nome] = len(self.instrucoes)
+
+        elif isinstance(registro, RICopia):
+            self.empilhar(registro.origem, registro)
+            self.emitir("STORE", self.posicao_de(registro.destino), registro)
+
+        elif isinstance(registro, RIBinaria):
+            if registro.operador not in OPERADORES:
+                raise ExceptionBytecode(f"Operador desconhecido: {registro.operador}")
+            self.empilhar(registro.esquerda, registro)
+            self.empilhar(registro.direita, registro)
+            self.emitir(OPERADORES[registro.operador], registro=registro)
+            self.emitir("STORE", self.posicao_de(registro.destino), registro)
+
+        elif isinstance(registro, RIGoto):
+            self.emitir("JMP", registro.rotulo, registro)
+
+        elif isinstance(registro, RIIfFalse):
+            self.empilhar(registro.condicao, registro)
+            self.emitir("JMP_FALSE", registro.rotulo, registro)
+
+        elif isinstance(registro, RIPrint):
+            self.empilhar(registro.operando, registro)
+            self.emitir("PRINT", registro=registro)
+
+        else:
+            raise ExceptionBytecode(
+                f"Registro de RI desconhecido: {type(registro).__name__}"
+            )
 
     def segunda_passagem(self):
         for instrucao in self.instrucoes:

@@ -1,87 +1,45 @@
-from unittest.mock import Mock
-
 import pytest
 
+from compilador import Lexer, Parser
+from compilador.diagnosticos import ExceptionSyntax
+from compilador.models.models_ast import Binaria, Inteiro
 from compilador.parser.parser_atribuicao import atribuicao
 
 
-def test_atribuicao_sem_ponto_e_virgula():
-    parser = Mock()
-    parser.expect.side_effect = [
-        Mock(lexeme="x"),
-        None,
-        SyntaxError()
-    ]
-
-    with pytest.raises(SyntaxError):
-        atribuicao(parser, Mock())
+def criar_parser(fonte):
+    tokens, diagnosticos = Lexer(fonte).scan_tokens()
+    assert diagnosticos == []
+    return Parser(tokens)
 
 
-def test_atribuicao_valida():
-    parser = Mock()
-    parser.expect.return_value.lexeme = "idade"
-    parser.expressao.return_value = 18
+@pytest.mark.parametrize("fonte,nome,expressao", [
+    ("idade = 18;", "idade", Inteiro(18)),
+    ("resultado = 10 + 20;", "resultado", Binaria("+", Inteiro(10), Inteiro(20))),
+    ("x = 10;", "x", Inteiro(10)),
+    (
+        "total = (2 + 3) * 4;", "total",
+        Binaria("*", Binaria("+", Inteiro(2), Inteiro(3)), Inteiro(4)),
+    ),
+])
+def test_atribuicao_valida(fonte, nome, expressao):
+    parser = criar_parser(fonte)
+    no = atribuicao(parser)
 
-    resultado = atribuicao(parser, lambda nome, valor: (nome, valor))
-
-    assert resultado == ("idade", 18)
-
-
-def test_atribuicao_sem_operador_de_atribuicao():
-    parser = Mock()
-    parser.expect.side_effect = [Mock(lexeme="idade"), SyntaxError()]
-
-    with pytest.raises(SyntaxError):
-        atribuicao(parser, Mock())
-
-def test_expressao_invalida():
-    parser = Mock()
-    parser.expressao.side_effect = SyntaxError
-
-    with pytest.raises(SyntaxError):
-        atribuicao(parser, Mock())
+    assert no.nome == nome
+    assert no.expressao == expressao
+    assert no.token.lexeme == nome
+    assert (no.token.line, no.token.column) == (1, 1)
+    assert parser.at_end()
 
 
-def test_expressao_valida():
-    parser = Mock()
-    parser.expect.return_value.lexeme = "resultado"
-    parser.expressao.return_value = 30
-
-    resultado = atribuicao(parser, lambda nome, valor: (nome, valor))
-
-    assert resultado == ("resultado", 30)
-
-
-def test_expressao_operador_sem_valor():
-    parser = Mock()
-    parser.expressao.side_effect = SyntaxError("Operador sem valor")
-
-    with pytest.raises(SyntaxError, match="Operador sem valor"):
-        atribuicao(parser, Mock())
-
-def test_parse_valido():
-    parser = Mock()
-    parser.expect.return_value.lexeme = "x"
-    parser.expressao.return_value = 10
-
-    resultado = atribuicao(parser, lambda nome, valor: (nome, valor))
-
-    assert resultado == ("x", 10)
-
-
-def test_parse_valido_com_outra_expressao():
-    parser = Mock()
-    parser.expect.return_value.lexeme = "total"
-    parser.expressao.return_value = 20
-
-    resultado = atribuicao(parser, lambda nome, valor: (nome, valor))
-
-    assert resultado == ("total", 20)
-
-
-def test_parse_invalido():
-    parser = Mock()
-    parser.expect.side_effect = SyntaxError
-
-    with pytest.raises(SyntaxError):
-        atribuicao(parser, Mock())
+@pytest.mark.parametrize("fonte", [
+    "x = 10",
+    "idade 18;",
+    "x = ;",
+    "x = 1 + ;",
+    "= 5;",
+])
+def test_atribuicao_invalida(fonte):
+    parser = criar_parser(fonte)
+    with pytest.raises(ExceptionSyntax):
+        atribuicao(parser)

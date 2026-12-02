@@ -12,6 +12,7 @@ class Referencia:
     nome: str
     tipo: str
 
+
 @dataclass(frozen=True)
 class RICopia:
     destino: Referencia
@@ -55,5 +56,3 @@ class RIPrint:
     operando: object
     linha: Optional[int] = None
     coluna: Optional[int] = None
-
-

@@ -41,6 +41,17 @@ Com isso, um erro na compilação não faz o programa executar um arquivo antigo
 Também mantivemos os comandos de inspeção, porque eles ajudam a localizar em
 qual etapa aparece um problema.
 
+Na organização final do código, separamos as etapas da compilação em
+`compilador/compilacao.py`, deixando o `main.py` com os comandos do terminal.
+As estruturas continuam nos arquivos de `models/`. Também separamos as regras
+de tipos e a identificação de caracteres e dividimos os métodos maiores da
+semântica e da RI por tarefa. Na VM, os saltos e a formatação da saída ficaram
+em funções próprias, e o avanço comum do contador ficou no fim do laço.
+
+Depois dessa refatoração, os 261 testes continuaram passando. Também
+comparamos 74 entradas antes e depois da mudança: os tokens, a AST, os
+símbolos, os diagnósticos, a RI, o bytecode e os resultados permaneceram iguais.
+
 ## Dificuldades e ajustes encontrados
 
 Um cuidado importante foi fazer todas as partes usarem o mesmo formato de

@@ -47,10 +47,14 @@ configurar caminhos específicos do computador dos integrantes.
 | Arquivo ou pasta | Para que serve |
 | --- | --- |
 | `main.py` | Reúne os comandos de compilação, execução e inspeção. |
+| `compilador/compilacao.py` | Liga as etapas de análise e geração de código. |
 | `compilador/lexer/` | Faz a leitura manual do fonte e gera os tokens. |
+| `compilador/lexer/caracteres.py` | Identifica letras, números e espaços usados na leitura. |
 | `compilador/parser/` | Faz a análise sintática descendente recursiva e monta a AST. |
-| `compilador/ast_nodes.py` e `compilador/models/` | Definem os nós e os registros usados nas etapas. |
+| `compilador/models/` | Define os nós da AST, os símbolos e os registros da RI. |
+| `compilador/ast_nodes.py` | Formata a AST para mostrar no terminal e nas evidências. |
 | `compilador/semantica.py` | Confere nomes, escopos e tipos. |
+| `compilador/regras_tipos.py` | Define os tipos aceitos por cada grupo de operadores. |
 | `compilador/representacao_intermediaria.py` | Gera e mostra a representação intermediária. |
 | `compilador/gerador_bytecode.py` | Traduz a RI e resolve os saltos. |
 | `compilador/bytecode_io.py` | Salva o JSON e formata a listagem do bytecode. |
@@ -60,6 +64,16 @@ configurar caminhos específicos do computador dos integrantes.
 | `tests/` | Contém os testes automatizados. |
 | `evidencias.md` | Reúne os resultados das etapas de uma mesma compilação válida. |
 | `RETROSPECTIVA.md` | Registra as decisões, dificuldades e melhorias. |
+
+Os arquivos de `models/` guardam as estruturas de dados. A análise e a geração
+de código ficam nos outros módulos. No parser, as expressões ficam em
+`parser_expressoes.py`, os comandos de controle em `parser_controle.py` e as
+declarações, saídas e listas de comandos em `parser_programa.py`.
+
+Para acompanhar o código, comece pelo comando escolhido no `main.py`. Ele
+chama `compilacao.py`, que faz a análise do fonte e depois gera RI e bytecode.
+Na VM, `maquina.py` controla a execução, `operacoes.py` calcula as operações,
+`pilha.py` guarda os operandos e `memoria.py` cuida das posições tipadas.
 
 ## Como compilar e executar
 
@@ -286,7 +300,7 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new()
 @'
 import json
 from pathlib import Path
-from main import _frontend, _gerar
+from compilador.compilacao import analisar_fonte, gerar_codigo
 from compilador.ast_nodes import formatar_ast
 from compilador.representacao_intermediaria import formatar_representacao_intermediaria
 from compilador.bytecode_io import formatar_bytecode, salvar_bytecode
@@ -294,10 +308,10 @@ from vm.carregador import carregar_bytecode
 from vm.maquina import executar_bytecode
 
 fonte = Path("examples/programa.min").read_text(encoding="utf-8")
-tokens, ast, analise = _frontend(fonte)
+tokens, ast, analise = analisar_fonte(fonte)
 if analise is None or analise.diagnosticos:
     raise SystemExit("Use um programa sem erros para gerar as evidências.")
-resultado = _gerar(ast)
+resultado = gerar_codigo(ast)
 if resultado is None:
     raise SystemExit("Não foi possível gerar o bytecode.")
 ri, bytecode = resultado
