@@ -58,6 +58,7 @@ configurar caminhos específicos do computador dos integrantes.
 | `examples/` | Guarda programas MiniLang de exemplo, inclusive os casos vazios, e um `.bc`. |
 | `generated_bytecodes/` | É criada ao compilar sem `-o` e guarda os bytecodes gerados por padrão. |
 | `tests/` | Contém os testes automatizados. |
+| `evidencias.md` | Reúne os resultados das etapas de uma mesma compilação válida. |
 | `RETROSPECTIVA.md` | Registra as decisões, dificuldades e melhorias. |
 
 ## Como compilar e executar
@@ -77,7 +78,11 @@ python -m vm generated_bytecodes/programa.bc
 ```
 
 Um caminho relativo passado em `-o` parte da pasta atual do terminal. A
-compilação não inicia a VM.
+compilação não inicia a VM. Para atualizar também o exemplo usado pelos testes:
+
+```text
+python main.py compile examples/programa.min -o examples/programa.bc
+```
 
 ### Executar o bytecode separadamente
 
@@ -181,6 +186,16 @@ Os diagnósticos informam a linha e a coluna. Na análise semântica, verificamo
 nomes não declarados, redeclarações, operandos incompatíveis, atribuições de
 tipos diferentes e condições que não são booleanas.
 
+Nos erros de operandos, a mensagem informa a operação, os tipos exigidos e os
+tipos encontrados. Por exemplo, `print(1 + true);` produz:
+
+```text
+E_OPERANDOS na linha 1, coluna 9: operador '+' exige int e int, mas recebeu int e bool
+```
+
+As operações aritméticas e de ordem exigem `int e int`, as lógicas exigem
+`bool e bool`, e as igualdades aceitam `int e int` ou `bool e bool`.
+
 A VM informa erros como divisão por zero, instrução inválida, endereço
 inválido, leitura antes da escrita, tipo incompatível e pilha insuficiente.
 O mapa de origem permite relacionar os erros de execução ao fonte.
@@ -236,21 +251,28 @@ A VM começa cada execução com PC igual a zero, pilha, memória e saída novas
 ## Como rodar os testes
 
 ```text
+python main.py compile examples/programa.min -o examples/programa.bc
 python -m pytest -v
 ```
 
+O primeiro comando prepara o `.bc` usado pelo teste que verifica o bloqueio
+da execução de um bytecode antigo quando a compilação atual falha.
+
 Para uma saída mais curta, use `python -m pytest -q`. O `pytest.ini` configura
 os imports e usa `.pytest_aula10_tmp/` para os arquivos temporários dos testes.
-Na verificação de 01/12/2026, com Python 3.14.7, os 253 testes passaram.
-A suíte foi executada novamente após a atualização do projeto e manteve esse
-resultado. Ele se refere aos casos implementados nos testes.
+Na última verificação de 01/12/2026, com Python 3.14.7 no Windows, os 261 testes
+passaram. Esse resultado se refere aos casos implementados na suíte.
+Também rodamos os comandos e a suíte em uma cópia limpa dos arquivos de
+entrega. A VM foi conferida separadamente, usando só o pacote `vm/` e o `.bc`.
 
 Os testes verificam o parser, os símbolos e tipos, a RI, o bytecode, a VM e
 a integração. Incluem os operadores, os dois ramos de `if/else`, laços,
 sombreamento, reinicialização local, estruturas aninhadas, CRLF, TAB,
 programas vazios e identificadores com prefixos de palavras reservadas.
 Também há casos inválidos, falhas de execução, uso do `.bc` sem o fonte e
-bloqueio da execução quando a compilação atual falha.
+bloqueio da execução quando a compilação atual falha. Os testes dos
+diagnósticos de integração comparam fase, posição e causa, incluindo os
+tipos exigidos nas mensagens de operandos incompatíveis.
 
 ## Evidências
 
@@ -260,6 +282,7 @@ Para refazer o registro, cole o bloco abaixo no PowerShell, na pasta do
 projeto. O script salva e executa o mesmo arquivo em `generated_bytecodes/`.
 
 ```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new()
 @'
 import json
 from pathlib import Path
@@ -344,7 +367,9 @@ print("Evidências gravadas em evidencias.md")
 ```
 
 O arquivo `evidencias.md` deve ser incluído na entrega. A presença do script
-acima no README não substitui o relatório.
+acima no README não substitui o relatório. O relatório já foi gerado para
+`examples/programa.min`, com resultado `14`, e o JSON registrado corresponde
+ao bytecode salvo em `generated_bytecodes/programa.bc`.
 
 ## Contribuições individuais
 
@@ -381,12 +406,27 @@ ou interface gráfica. Esses recursos estão fora do escopo obrigatório.
 Não tratamos overflow de inteiros nem temos limite de passos para laços
 infinitos. O `for` foi mantido como extensão das atividades anteriores.
 
-Na revisão de 01/12/2026, ainda ficaram estes pontos para a entrega:
+Na conferência de 01/12/2026, o ajuste de linguagem que ainda ficou pendente foi:
 
 - O lexer aceita `True` e `False` como booleanos. Isso difere da especificação
   que distingue maiúsculas de minúsculas e precisa ser ajustado.
-- É necessário gerar as evidências e montar o pacote final com os arquivos
-  atuais. O `.rar` que estava ao lado da pasta do projeto é de uma versão antiga.
+
+As evidências, os arquivos de programa vazio e bloco vazio e o bytecode de
+exemplo já foram preparados. A compilação e a execução do exemplo produzem `14`.
+
+## Arquivos para a entrega
+
+Devem acompanhar a entrega as pastas `compilador/`, `vm/`, `tests/` e `examples/`,
+o `main.py`, o `pytest.ini`, o `requirements.txt`, este README, a retrospectiva,
+o `evidencias.md` e o bytecode gerado em `generated_bytecodes/programa.bc`.
+O `examples/programa.bc` também é usado pela suíte e pode ser preparado com
+o comando da seção de testes.
+
+Se a entrega for pelo repositório, os arquivos necessários precisam estar no
+commit enviado. Se for por arquivo compactado, use os arquivos atuais da pasta
+do projeto. O `.rar` antigo que estava ao lado dela não foi atualizado nesta
+conferência. Pastas de ambiente virtual, cache e o histórico `.git/` não são
+necessários para executar o trabalho.
 
 ## Retrospectiva
 

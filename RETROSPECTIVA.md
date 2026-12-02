@@ -54,6 +54,12 @@ expressões aceitavam comparações e igualdades encadeadas. Esses casos foram
 ajustados para serem rejeitados na análise sintática. Também foi necessário
 adaptar um teste semântico que ainda usava inicializadores nas declarações.
 
+Também completamos as mensagens de operandos incompatíveis. Além da operação
+e dos tipos encontrados, elas agora mostram os tipos exigidos. Mantivemos o
+código `E_OPERANDOS` e a posição do operador para seguir o formato do projeto.
+Os testes foram atualizados para conferir essas informações nas operações
+aritméticas, relacionais, lógicas e de igualdade.
+
 Na VM, a ordem dos operandos precisa de atenção, principalmente em subtrações
 e divisões. Como o último valor empilhado sai primeiro, a operação precisa
 preservar quem é o operando esquerdo e quem é o direito. Outro cuidado foi
@@ -78,24 +84,38 @@ dos ajustes, a verificação de 01/12/2026 teve 253 testes passando com Python
 3.14.7 no Windows. Os testes ajudaram a encontrar diferenças entre a gramática
 esperada e o que o parser estava aceitando.
 
-Depois da atualização que mudou a pasta padrão dos bytecodes, rodamos a suíte
-novamente e os 253 testes continuaram passando. O teste da saída padrão foi
-adaptado para conferir o arquivo em `generated_bytecodes/`.
+O teste da saída padrão foi adaptado para conferir o arquivo em
+`generated_bytecodes/`. Depois acrescentamos os arquivos de casos vazios e
+ampliamos a conferência dos diagnósticos de integração. Eles passaram a
+comparar a fase, a posição e a causa dos erros.
 
-Passar na suíte não significa que todos os detalhes da entrega estão prontos.
-Na mesma revisão, ainda encontramos `True` e `False` aceitos como booleanos,
-um bytecode de exemplo diferente do fonte atual e arquivos de entrega que
-precisavam ser gerados. Por isso, a conferência manual do enunciado e dos
-arquivos também foi importante.
+Na última conferência de 01/12/2026, os 261 testes passaram. O exemplo foi
+recompilado e a VM imprimiu `14`. Os arquivos de programa vazio e bloco vazio
+também foram conferidos: ambos terminam sem saída.
+
+Repetimos a suíte em uma cópia limpa dos arquivos de entrega e o resultado
+foi o mesmo. Também executamos a VM em uma pasta com apenas seu pacote e o
+bytecode, para conferir o uso independente do compilador e do fonte.
+
+Durante as revisões, o `.bc` de exemplo também precisou ser gerado novamente.
+Ele é usado por um dos testes de integração. Por isso, o README agora inclui
+o comando para prepará-lo antes de rodar a suíte.
 
 ## O que ainda precisa ser concluído
 
-Antes de entregar, precisamos ajustar o reconhecimento de `True` e `False`,
-gerar novamente o `.bc` de exemplo, acrescentar os arquivos de programa vazio
-e bloco vazio e gerar as evidências textuais da mesma compilação.
-Também precisamos substituir o pacote antigo por um com os arquivos atuais.
-Esses pontos foram registrados no README para não confundir uma etapa
-implementada com um entregável já preparado.
+As evidências já estão em `evidencias.md`, com as etapas de uma única
+compilação válida e a saída da VM. Os exemplos vazios e o bytecode de exemplo
+também foram preparados.
+
+O ajuste de linguagem ainda pendente é o reconhecimento de `True` e `False`.
+O lexer aceita essas duas formas como booleanos, mas o enunciado define
+`true` e `false` e distingue maiúsculas de minúsculas. Passar nos testes
+atuais não cobre essa diferença.
+
+Para a entrega, os documentos e bytecodes preparados precisam acompanhar o
+código. Se usarmos o repositório, esses arquivos devem entrar no commit
+enviado. Se usarmos um arquivo compactado, precisamos montar um novo com os
+arquivos atuais, porque o `.rar` antigo não foi atualizado.
 
 ## Possíveis melhorias
 
@@ -103,10 +123,9 @@ Uma melhoria seria ter um comando próprio para salvar todas as evidências
 de uma única compilação. Isso evitaria fazer esse registro por um bloco de
 Python separado e ajudaria a manter fonte, bytecode e saída correspondentes.
 
-Também podemos detalhar mais os testes dos diagnósticos. Em alguns casos,
-eles verificam apenas se houve uma mensagem. Comparar a fase, a linha, a
-coluna e a causa deixaria esses testes mais completos. Outro ponto seria
-colocar um limite de passos na VM para facilitar testes com laços infinitos.
+Outra melhoria seria acrescentar mais casos de fronteira ao lexer, incluindo
+variações de maiúsculas e minúsculas. Também seria útil colocar um limite de
+passos na VM para facilitar testes com laços infinitos.
 
 Para continuar o projeto depois da entrega, seria possível melhorar a
 recuperação de erros sintáticos e estudar otimizações na RI. Funções,
